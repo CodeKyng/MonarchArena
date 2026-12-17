@@ -1,0 +1,500 @@
+.ad,
+.ad-gate {
+  --border: #373140;
+  --text: #f5f1fa;
+  --muted: #b0a6bd;
+  --gold: #facc15;
+  color-scheme: dark;
+  color: var(--text);
+  background: #0c0b10;
+  min-height: 100svh;
+  font-family: "Geist Variable", sans-serif;
+}
+.ad {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+}
+.ad aside {
+  position: sticky;
+  height: 100svh;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(170deg, #1d1627, #120f19 58%);
+  border-right: 1px solid var(--border);
+  padding: 24px 13px;
+}
+.ad-brand,
+.ad-person,
+.ad-identity,
+.ad nav a,
+.ad header,
+.ad header form,
+.ad-tools,
+.ad-heading,
+.ad-actions,
+.ad-tabs,
+.ad-path,
+.ad-flash {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ad-brand {
+  font-weight: 850;
+  font-size: 20px;
+  letter-spacing: -0.055em;
+  gap: 0;
+}
+.ad-brand span,
+.ad-heading a {
+  color: var(--gold);
+}
+.ad-brand img {
+  width: 42px;
+  height: 42px;
+  margin-right: 6px;
+}
+.ad aside > small {
+  margin: 35px 12px 12px;
+  letter-spacing: 0.14em;
+  font-size: 10px;
+}
+.ad small,
+.ad time,
+.ad label {
+  color: var(--muted);
+}
+.ad nav {
+  display: grid;
+  gap: 5px;
+}
+.ad nav a {
+  padding: 11px 13px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c5bbce;
+  border-radius: 8px;
+  transition: background 0.18s;
+}
+.ad nav a:hover {
+  background: #241e2c;
+}
+.ad nav a.active {
+  background: linear-gradient(100deg, #422464, #2a1c39);
+  box-shadow: inset 3px 0 #af77ff;
+  color: white;
+}
+.ad nav svg,
+.ad header svg,
+.ad-path svg,
+.ad-feed svg {
+  width: 18px;
+  height: 18px;
+}
+.ad-identity {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding: 18px 6px 0;
+}
+.ad-identity small {
+  display: block;
+  font-size: 12px;
+}
+.ad-person i,
+.ad-identity i {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: #e5d3ff;
+  background: #422b5c;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+}
+.ad main {
+  min-width: 0;
+}
+.ad header {
+  min-height: 62px;
+  padding: 8px 3.5%;
+  border-bottom: 1px solid var(--border);
+  background: #151119;
+}
+.ad header form {
+  margin-right: auto;
+  width: min(50%, 370px);
+}
+.ad header form input {
+  width: 100%;
+  background: transparent;
+  border: none;
+}
+.ad-mode,
+.ad-path {
+  font-size: 12px;
+  color: #b8a5c9;
+}
+.ad-bell {
+  position: relative;
+  padding: 6px;
+}
+.ad-bell sup {
+  position: absolute;
+  color: #150a00;
+  background: var(--gold);
+  border-radius: 9px;
+  padding: 1px 4px;
+  font-size: 9px;
+  right: -3px;
+  top: -4px;
+}
+.ad-main {
+  width: min(1450px, 94%);
+  margin: auto;
+  padding: 22px 0 60px;
+}
+.ad-path {
+  margin-bottom: 22px;
+}
+.ad h1,
+.ad-gate h1 {
+  font-size: clamp(25px, 3.4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+  margin: 6px 0 18px;
+}
+.ad-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ad-heading > div > small {
+  font-size: 10px;
+  color: #c4a2ee;
+  letter-spacing: 0.13em;
+}
+.ad time {
+  font-size: 13px;
+}
+.ad h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-bottom: 12px;
+}
+.ad h3 {
+  font-weight: 650;
+  margin: 14px 0 7px;
+}
+.ad p {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.ad-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 20px;
+}
+.ad-stats article,
+.ad section,
+.ad-table,
+.ad dialog {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #18151e;
+}
+.ad-stats article {
+  padding: 17px 19px;
+  background: linear-gradient(125deg, #241b30, #18151e);
+  transition: border-color 0.2s;
+}
+.ad-stats article:hover {
+  border-color: #8155a3;
+}
+.ad-stats article:first-child {
+  border-top: 2px solid #7c3aed;
+}
+.ad-stats small {
+  display: block;
+  font-size: 12px;
+}
+.ad-stats strong {
+  font-size: clamp(20px, 2.4vw, 34px);
+  font-weight: 740;
+  letter-spacing: -0.055em;
+}
+.ad section {
+  padding: 19px;
+  margin: 14px 0;
+}
+.ad-split {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 14px;
+}
+.ad-split section {
+  margin: 0;
+}
+.ad-chart {
+  display: flex;
+  gap: 5%;
+  align-items: end;
+  justify-content: space-around;
+  padding: 10px 6px;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 34px,
+    #ffffff09 35px 36px
+  );
+}
+.ad-chart > div {
+  flex: 1;
+  display: grid;
+  text-align: center;
+  gap: 4px;
+}
+.ad-chart i {
+  display: block;
+  width: 72%;
+  margin: auto;
+  background: linear-gradient(#ab78fc, #6845ac);
+  border-radius: 4px 4px 0 0;
+}
+.ad-chart > div:last-child i {
+  background: linear-gradient(#ffdc70, #ae8220);
+}
+.ad-chart strong,
+.ad-chart small {
+  font-size: 12px;
+}
+.ad-feed li,
+.ad-notice {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ad-feed li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+}
+.ad-feed svg {
+  color: #b88de5;
+  flex-shrink: 0;
+}
+.ad-tools,
+.ad-tabs,
+.ad-actions {
+  flex-wrap: wrap;
+}
+.ad-tools,
+.ad-tabs {
+  margin: 14px 0;
+}
+.ad button,
+.ad input,
+.ad select,
+.ad textarea {
+  border: 1px solid #463b50;
+  background: #1f1926;
+  border-radius: 7px;
+  padding: 7px 10px;
+  color: var(--text);
+  font-size: 13px;
+}
+.ad button {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ad button:hover {
+  border-color: #8864a3;
+  background: #302337;
+}
+.ad button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ad button.primary,
+.ad button[aria-pressed="true"] {
+  background: #7c3aed;
+  border-color: #965dee;
+  color: white;
+}
+.ad .danger {
+  color: #ffafba;
+  border-color: #733546;
+}
+.ad .approve {
+  color: #85e6b1;
+}
+.ad label {
+  display: grid;
+  font-size: 13px;
+  gap: 5px;
+}
+.ad .ad-tools {
+  align-items: end;
+}
+.ad .ad-tools input[type="number"] {
+  width: 145px;
+}
+.ad input,
+.ad textarea,
+.ad select {
+  max-width: 100%;
+}
+.ad :focus-visible {
+  outline: 2px solid #d5b1ff;
+  outline-offset: 2px;
+}
+.ad-table {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.ad table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 13px;
+}
+.ad th,
+.ad td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #302a36;
+}
+.ad th {
+  background: #211b28;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 650;
+}
+.ad tbody tr:hover {
+  background: #211b27;
+}
+.ad-table > p {
+  padding: 14px;
+}
+.ad-actions {
+  gap: 5px;
+}
+.ad td button {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+.ad-badge {
+  font-size: 11px;
+  border-radius: 15px;
+  padding: 4px 8px;
+  background: #342b42;
+  color: #d8c3f3;
+}
+.ad-badge[data-tone="ok"] {
+  background: #143629;
+  color: #94e7b9;
+}
+.ad-badge[data-tone="bad"] {
+  background: #49232a;
+  color: #ffacb2;
+}
+.ad-badge[data-tone="wait"] {
+  background: #44391d;
+  color: #ffe298;
+}
+.ad-flash {
+  justify-content: space-between;
+  background: #282035;
+  border: 1px solid #655079;
+  border-radius: 8px;
+  padding: 7px 12px;
+  margin: 10px 0;
+}
+.ad .ad-danger {
+  border-color: #61323c;
+}
+.ad dialog {
+  margin: auto;
+  width: min(92vw, 490px);
+  max-height: 85svh;
+  overflow: auto;
+  color: var(--text);
+  padding: 24px;
+  box-shadow: 0 24px 80px #0009;
+}
+.ad dialog::backdrop {
+  background: #09060dbd;
+}
+.ad dialog form {
+  display: grid;
+  gap: 12px;
+}
+.ad dialog textarea {
+  min-height: 85px;
+}
+.ad .ad-menu {
+  display: none;
+}
+.ad-gate {
+  padding: 8vw;
+}
+.ad-gate a {
+  text-decoration: underline;
+}
+@media (max-width: 920px) {
+  .ad {
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+  .ad-brand {
+    font-size: 17px;
+  }
+  .ad-split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .ad {
+    display: block;
+  }
+  .ad .ad-menu {
+    display: block;
+  }
+  .ad aside {
+    display: none;
+  }
+  .ad aside.expanded {
+    display: flex;
+    position: fixed;
+    z-index: 10;
+    top: 62px;
+    bottom: 0;
+    left: 0;
+    height: calc(100svh - 62px);
+    width: 210px;
+    box-shadow: 12px 0 36px #0009;
+  }
+  .ad header {
+    position: sticky;
+    top: 0;
+    z-index: 11;
+  }
+  .ad-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ad-main {
+    width: 93%;
+  }
+  .ad-mode {
+    font-size: 10px;
+  }
+  .ad section {
+    padding: 12px;
+  }
+  .ad-tools > input {
+    width: 100%;
+  }
+}

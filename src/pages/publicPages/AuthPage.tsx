@@ -1,15 +1,12 @@
-import { useEffect, useState } from "react"
-import { Link } from "react-router"
-import { Crown } from "lucide-react"
+import { useSession } from "@/lib/session"
+import { useState } from "react"
+import { Link, Navigate, useLocation, useSearchParams } from "react-router"
 import { FirebaseError } from "@firebase/app"
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
-  signOut,
-  type User,
 } from "@firebase/auth"
 import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/firebase"
@@ -25,18 +22,19 @@ const errors: Record<string, string> = {
 }
 
 export default function AuthPage({ signup = false }: { signup?: boolean }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [ready, setReady] = useState(!auth)
+  const [params] = useSearchParams()
+  const user = useSession()
+  const ready = user !== undefined
+  const { state } = useLocation()
+  const target = state?.returnTo
+  const destination =
+    typeof target === "string" && /^\/(dashboard|admin)(?:[/?#]|$)/.test(target)
+      ? target
+      : params.get("continue") === "admin"
+        ? "/admin"
+        : "/dashboard"
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  useEffect(() => {
-    if (auth)
-      return onAuthStateChanged(auth, (current) => {
-        setUser(current)
-        setReady(true)
-      })
-  }, [])
-
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
     setError("")
@@ -52,32 +50,19 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
     }
   }
 
+  if (user) return <Navigate to={destination} replace />
   const inputStyle =
     "mt-2 h-11 w-full rounded-lg border border-arena-teal/40 bg-white/60 px-3 outline-arena-teal"
   return (
     <main className="grid min-h-svh bg-arena-cream text-arena-teal lg:grid-cols-2">
       <div className="flex flex-col gap-8 p-6 md:p-10">
         <Link to="/" className="flex w-fit items-center gap-2 font-bold">
-          <Crown className="size-8 rounded-lg bg-arena-burgundy p-1.5 text-arena-cream" />{" "}
+          <img src="/monarch-crest.png" alt="" width="36" height="36" />{" "}
           MonarchArena
         </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 py-8">
           {!ready ? (
             <p role="status">Checking your session…</p>
-          ) : user ? (
-            <>
-              <h1 className="text-3xl font-bold">You're signed in</h1>
-              <p>{user.email ?? user.displayName}</p>
-              <Link to="/" className="underline">
-                Return to MonarchArena
-              </Link>
-              <Button
-                disabled={busy}
-                onClick={() => auth && run(() => signOut(auth!))}
-              >
-                Log out
-              </Button>
-            </>
           ) : (
             <>
               <h1 className="text-center text-3xl font-bold tracking-tight">
@@ -161,6 +146,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
                 <Link
                   className="font-semibold underline"
                   to={signup ? "/login" : "/signup"}
+                  state={{ returnTo: destination }}
                 >
                   {signup ? "Log in" : "Sign up"}
                 </Link>
@@ -189,4 +175,3 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
     </main>
   )
 }
-

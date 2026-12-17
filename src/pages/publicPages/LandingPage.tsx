@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react"
+import { useSession } from "@/lib/session"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router"
 import {
   ArrowRight,
@@ -26,74 +27,7 @@ import {
 import { Card } from "@/components/ui/card"
 import "./kingdom.css"
 
-const events = [
-  {
-    game: "FC 26",
-    title: "Crown Cup",
-    prize: "₦50,000",
-    fee: 0,
-    filled: 20,
-    max: 32,
-    time: "Today · 18:00",
-    image:
-      "https://store-images.s-microsoft.com/image/apps.39200.14145291960194275.263e78bd-2ea0-43c6-8a5b-5578131f4b02.ba171ef6-2bab-4956-b9d7-e67e253520d1",
-  },
-  {
-    game: "Call of Duty",
-    title: "Royal Skirmish",
-    prize: "₦75,000",
-    fee: 1500,
-    filled: 24,
-    max: 32,
-    time: "Fri · 20:00",
-    image:
-      "https://images.wallpapersden.com/image/download/call-of-duty-mobile-game_a2pmZ2aUmZqaraWkpJRnaWtlrW5lZQ.jpg",
-  },
-  {
-    game: "PUBG Mobile",
-    title: "Last Squad Standing",
-    prize: "100 USDT",
-    fee: 1000,
-    filled: 16,
-    max: 24,
-    time: "Sat · 16:00",
-    web3: true,
-    image:
-      "https://cdn.neowin.com/news/images/uploaded/2020/08/1598292310_pubgmoile.jpg",
-  },
-  {
-    game: "Free Fire",
-    title: "Ember Clash",
-    prize: "₦30,000",
-    fee: 0,
-    filled: 30,
-    max: 48,
-    time: "Sat · 18:00",
-    image:
-      "https://staticg.sportskeeda.com/editor/2023/03/77790-16779898880901-1920.jpg",
-  },
-  {
-    game: "Fortnite",
-    title: "Victory Circuit",
-    prize: "₦60,000",
-    fee: 1000,
-    filled: 34,
-    max: 50,
-    time: "Sun · 15:00",
-    image: "https://wallpaper.dog/large/992576.jpg",
-  },
-  {
-    game: "Chess",
-    title: "King’s Gambit",
-    prize: "₦20,000",
-    fee: 0,
-    filled: 12,
-    max: 16,
-    time: "Sun · 17:00",
-    image:
-      "https://images.unsplash.com/photo-1611996575749-79a3a250f948?w=720&q=85",
-  },
-]
+import { events } from "@/lib/tournaments"
 const leaders = [
   ["CrownShift", 18, 4820, "₦120,000"],
   ["LunaByte", 16, 4510, "₦95,000"],
@@ -162,7 +96,7 @@ const faq = [
 function Brand() {
   return (
     <Link className="brand" to="/">
-      <Crown aria-hidden /> Monarch<span>Arena</span>
+      <img src="/monarch-crest.png" alt="" width="36" height="36" /> Monarch<span>Arena</span>
     </Link>
   )
 }
@@ -183,6 +117,15 @@ function Section({
   )
 }
 export default function LandingPage() {
+  const user = useSession()
+  const [featured,setFeatured]=useState<{id:string;name:string;game:string;prize:string}[]>([])
+  useEffect(()=>{
+    function read(){try{const workspace=JSON.parse(localStorage.getItem("monarch.admin.preview.v1")||"null");setFeatured(workspace?.tournaments?.filter((t:{featured:boolean})=>t.featured)||[])}catch{setFeatured([])}}
+    read()
+    window.addEventListener("storage",read)
+    window.addEventListener("admin-preview-changed",read)
+    return ()=>{window.removeEventListener("storage",read);window.removeEventListener("admin-preview-changed",read)}
+  },[])
   const [filter, setFilter] = useState("All")
   const [allRanks, setAllRanks] = useState(false)
   const [mobile, setMobile] = useState(false)
@@ -232,13 +175,13 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="actions">
-            <Link className="login" to="/login">
+            {user ? <Link to="/dashboard" className="gold-btn">Dashboard</Link> : <><Link className="login" to="/login">
               Log in
             </Link>
             <Link className="gold-btn" to="/signup">
               Join Now <ArrowRight />
             </Link>
-            <button
+            </>}<button
               className="menu-toggle"
               aria-label="Toggle navigation"
               aria-expanded={mobile}
@@ -270,10 +213,7 @@ export default function LandingPage() {
                 </Link>
               </div>
             </div>
-            <div className="crest" aria-hidden>
-              <div>
-                <Crown />
-              </div>
+            <div className="crest" aria-hidden><img src="/monarch-crest.png" alt="" className="relative w-3/5 max-w-72 drop-shadow-2xl" />
             </div>
           </div>
         </section>
@@ -310,6 +250,7 @@ export default function LandingPage() {
                 Clear game filter · {selectedGame} ×
               </button>
             )}
+            {featured.length>0&&<aside className="panel"><h3>Featured tournaments</h3>{featured.map(t=><p key={t.id}><strong>{t.name}</strong> · {t.game} · {t.prize}</p>)}</aside>}
             <div className="event-grid">
               {visible.map((e) => (
                 <Card key={e.game} className="event">
@@ -696,3 +637,10 @@ export default function LandingPage() {
     </div>
   )
 }
+
+
+
+
+
+
+
