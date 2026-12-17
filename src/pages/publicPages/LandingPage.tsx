@@ -1,102 +1,698 @@
+import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
-import { ArrowUpRight, ChevronDown, ClipboardList, ListChecks, Share2, Crown, Gamepad2, Goal, Swords } from "lucide-react"
-import { useState } from "react"
-import CommunityOrbitDemo from "./demo"
-import { NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from "@/components/ui/navigation-menu"
+import {
+  ArrowRight,
+  Crown,
+  Trophy,
+  Swords,
+  Radar,
+  FlaskConical,
+  Compass,
+  ShieldCheck,
+  Wallet,
+  Landmark,
+  Coins,
+  Radio,
+  Clock,
+  Users,
+  Plus,
+  Share2,
+  Network,
+  Flag,
+  ChevronDown,
+  Menu,
+  X,
+} from "lucide-react"
 import { Card } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import "./kingdom.css"
 
-const games = [
-  { id: "chess", name: "Chess", icon: Crown, formats: "Round robin / Knockout", title: "Who advances when players tie?", detail: "Set the clock and the tiebreak order before the first move. In this example, the top two players in each group qualify. A drawn knockout game goes to the playoff you chose.", example: "16 players → 4 groups → 8 quarterfinalists" },
-  { id: "codm", name: "CODM", icon: Gamepad2, formats: "Multiplayer / Battle Royale", title: "Host the match from outside the lobby.", detail: "Players compete in Call of Duty: Mobile. As moderator, you confirm map scores for 1v1 and team matches. In Battle Royale, you rank squads by placement and eliminations.", example: "24 squads in 2 lobbies → Top 6 from each lobby → 12 squads in the final" },
-  { id: "soccer", name: "Dream League", icon: Goal, formats: "League / Knockout", title: "Take clubs from groups to the cup final.", detail: "Award three points for a win and one for a draw. Choose how to break ties in the table, then decide whether knockout opponents meet once or play two legs.", example: "8 clubs in 2 groups → Top 2 from each group → 4 clubs in the semifinals" },
+const events = [
+  {
+    game: "FC 26",
+    title: "Crown Cup",
+    prize: "₦50,000",
+    fee: 0,
+    filled: 20,
+    max: 32,
+    time: "Today · 18:00",
+    image:
+      "https://store-images.s-microsoft.com/image/apps.39200.14145291960194275.263e78bd-2ea0-43c6-8a5b-5578131f4b02.ba171ef6-2bab-4956-b9d7-e67e253520d1",
+  },
+  {
+    game: "Call of Duty",
+    title: "Royal Skirmish",
+    prize: "₦75,000",
+    fee: 1500,
+    filled: 24,
+    max: 32,
+    time: "Fri · 20:00",
+    image:
+      "https://images.wallpapersden.com/image/download/call-of-duty-mobile-game_a2pmZ2aUmZqaraWkpJRnaWtlrW5lZQ.jpg",
+  },
+  {
+    game: "PUBG Mobile",
+    title: "Last Squad Standing",
+    prize: "100 USDT",
+    fee: 1000,
+    filled: 16,
+    max: 24,
+    time: "Sat · 16:00",
+    web3: true,
+    image:
+      "https://cdn.neowin.com/news/images/uploaded/2020/08/1598292310_pubgmoile.jpg",
+  },
+  {
+    game: "Free Fire",
+    title: "Ember Clash",
+    prize: "₦30,000",
+    fee: 0,
+    filled: 30,
+    max: 48,
+    time: "Sat · 18:00",
+    image:
+      "https://staticg.sportskeeda.com/editor/2023/03/77790-16779898880901-1920.jpg",
+  },
+  {
+    game: "Fortnite",
+    title: "Victory Circuit",
+    prize: "₦60,000",
+    fee: 1000,
+    filled: 34,
+    max: 50,
+    time: "Sun · 15:00",
+    image: "https://wallpaper.dog/large/992576.jpg",
+  },
+  {
+    game: "Chess",
+    title: "King’s Gambit",
+    prize: "₦20,000",
+    fee: 0,
+    filled: 12,
+    max: 16,
+    time: "Sun · 17:00",
+    image:
+      "https://images.unsplash.com/photo-1611996575749-79a3a250f948?w=720&q=85",
+  },
 ]
-
-export default function LandingPage() {
-  const [selectedGame, setSelectedGame] = useState("chess")
+const leaders = [
+  ["CrownShift", 18, 4820, "₦120,000"],
+  ["LunaByte", 16, 4510, "₦95,000"],
+  ["RookNine", 14, 4080, "₦80,000"],
+  ["EmberFox", 12, 3720, "₦65,000"],
+  ["Knightfall", 10, 3460, "₦50,000"],
+  ["PixelPilot", 9, 3120, "₦40,000"],
+  ["NovaRush", 8, 2960, "₦35,000"],
+  ["ArcScout", 7, 2700, "₦25,000"],
+]
+const nav = [
+  ["Tournaments", "#tournaments"],
+  ["Rankings", "#rankings"],
+  ["Leaderboard", "#leaderboard"],
+  ["Host", "#host"],
+]
+const roles = [
+  {
+    name: "Combatant",
+    icon: Swords,
+    copy: "Compete in matches and bring titles home.",
+  },
+  {
+    name: "Hunter",
+    icon: Radar,
+    copy: "Scout talent and spot early opportunities.",
+  },
+  {
+    name: "Alchemist",
+    icon: FlaskConical,
+    copy: "Build tools and develop new ways to play.",
+  },
+  {
+    name: "Explorer",
+    icon: Compass,
+    copy: "Discover new games for the guild.",
+  },
+  {
+    name: "Escort",
+    icon: ShieldCheck,
+    copy: "Guide newcomers through their first event.",
+  },
+]
+const faq = [
+  [
+    "How do I join?",
+    "Choose a tournament and select Register to review its entry details. Create an account to join MonarchArena.",
+  ],
+  [
+    "Do I need a wallet?",
+    "Only events marked Web3 require a compatible wallet. You can explore the arena and create an account with email or Google.",
+  ],
+  [
+    "How do I get paid?",
+    "Check the event’s prize terms for the payout method and timing. The organizer verifies results before releasing prizes.",
+  ],
+  [
+    "Can I host my own tournament?",
+    "Yes. Start with a host account, then choose your game, entry rules and bracket format.",
+  ],
+  [
+    "What games are supported?",
+    "The arena lineup features FC 26, Call of Duty, PUBG Mobile, Free Fire, Fortnite and Chess.",
+  ],
+]
+function Brand() {
   return (
-    <div className="arena-landing min-h-svh bg-arena-teal text-arena-cream">
-      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-10">
-        <a href="/" className="flex items-center gap-2 font-bold tracking-tight"><Crown className="size-8 rounded-lg bg-arena-peach p-1.5 text-arena-burgundy" />MonarchArena</a>
-        <NavigationMenu aria-label="Tournament formats" viewport={false} className="z-20 text-foreground">
-          <NavigationMenuList><NavigationMenuItem>
-            <NavigationMenuTrigger>Explore games</NavigationMenuTrigger>
-            <NavigationMenuContent className="right-0 left-auto! w-[min(18rem,85vw)]!">
-              <ul>{games.map(({ id, name, formats, icon: Icon }) => (
-                <li key={id}><NavigationMenuLink href="#formats" onClick={() => setSelectedGame(id)} className="grid grid-cols-[auto_1fr] gap-x-3 p-3">
-                  <Icon aria-hidden className="row-span-2 self-center" />
-                  <strong>{name}</strong><span className="text-xs text-muted-foreground">{formats}</span>
-                </NavigationMenuLink></li>
-              ))}</ul>
-            </NavigationMenuContent>
-          </NavigationMenuItem></NavigationMenuList>
-        </NavigationMenu>
-        <div className="flex items-center gap-4 text-sm font-semibold"><Link to="/login">Log in</Link><Link to="/signup" className="rounded-full bg-arena-peach px-4 py-2 text-arena-teal">Sign up</Link></div>
+    <Link className="brand" to="/">
+      <Crown aria-hidden /> Monarch<span>Arena</span>
+    </Link>
+  )
+}
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section className="realm-section" id={id}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  )
+}
+export default function LandingPage() {
+  const [filter, setFilter] = useState("All")
+  const [allRanks, setAllRanks] = useState(false)
+  const [mobile, setMobile] = useState(false)
+  const [detail, setDetail] = useState<{
+    title: string
+    body: ReactNode
+  } | null>(null)
+  const [selectedGame, setSelectedGame] = useState("")
+  function social(name: string) {
+    const url = import.meta.env["VITE_COMMUNITY_" + name.toUpperCase() + "_URL"]
+    return url ? (
+      <a key={name} href={url} target="_blank" rel="noreferrer">
+        {name} ↗
+      </a>
+    ) : (
+      <button
+        key={name}
+        onClick={() =>
+          setDetail({
+            title: name,
+            body: "The official MonarchArena community link will appear here when it is published.",
+          })
+        }
+      >
+        {name} ↗
+      </button>
+    )
+  }
+  const visible = events.filter(
+    (e) =>
+      (!selectedGame || selectedGame === e.game) &&
+      (filter === "All" ||
+        (filter === "Free" && e.fee === 0) ||
+        (filter === "Paid" && e.fee > 0) ||
+        (filter === "Web3" && e.web3))
+  )
+  return (
+    <div className="kingdom">
+      <header className="realm-header">
+        <div className="realm-wrap mast">
+          <Brand />
+          <nav className={mobile ? "open" : ""}>
+            {nav.map(([label, href]) => (
+              <a key={label} href={href} onClick={() => setMobile(false)}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="actions">
+            <Link className="login" to="/login">
+              Log in
+            </Link>
+            <Link className="gold-btn" to="/signup">
+              Join Now <ArrowRight />
+            </Link>
+            <button
+              className="menu-toggle"
+              aria-label="Toggle navigation"
+              aria-expanded={mobile}
+              onClick={() => setMobile(!mobile)}
+            >
+              {mobile ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-8">
-        <CommunityOrbitDemo tags={games.map(({ id, name, icon: Icon }) => ({ label: name, icon: <Icon />, href: "#formats", onClick: () => setSelectedGame(id) }))} />
-        <section id="formats" className="scroll-mt-5 pt-12 sm:pt-16">
-          <h2 className="mb-6 text-3xl font-bold tracking-tight sm:text-5xl">Find your format<span className="text-arena-peach">.</span></h2>
-          <Tabs value={selectedGame} onValueChange={setSelectedGame}>
-            <TabsList className="mb-4 h-auto max-w-full flex-wrap gap-1 rounded-full bg-arena-cream p-1 text-arena-teal">
-              {games.map(({ id, name, icon: Icon }) => <TabsTrigger key={id} value={id} className="rounded-full px-3 py-2 text-arena-teal data-active:bg-arena-burgundy data-active:text-arena-cream dark:data-active:bg-arena-burgundy dark:data-active:text-arena-cream"><Icon aria-hidden />{name}</TabsTrigger>)}
-            </TabsList>
-            {games.map(({ id, formats, title, detail, example, icon: Icon }) => (
-              <TabsContent key={id} value={id}>
-                <div className="grid gap-3 md:grid-cols-[1.4fr_1fr]">
-                  <Card className="min-w-0 justify-between gap-8 rounded-3xl border-0 p-7 bg-arena-peach text-arena-teal sm:p-9">
-                    <div className="flex items-center justify-between"><span className="font-mono text-xs uppercase tracking-wider">{formats}</span><Icon aria-hidden size={26} /></div>
-                    <div><h3 className="text-3xl font-bold tracking-tight">{title}</h3><p className="mt-3 max-w-xl leading-relaxed">{detail}</p></div>
-                  </Card>
-                  <Card className="justify-between gap-6 rounded-3xl border-white/10 bg-arena-burgundy p-7 text-arena-cream sm:p-9">
-                    <div className="flex items-center gap-2 text-sm text-arena-peach"><Swords size={16} /> Example tournament</div>
-                    <ol className="space-y-2">{example.split(" → ").map((stage, index) => <li key={stage} className="flex items-center gap-3 text-lg font-medium"><span aria-hidden className="w-4 text-arena-peach">{index > 0 ? "↳" : "•"}</span>{stage}</li>)}</ol>
-                  </Card>
-                </div>
-              </TabsContent>
-            ))}
-          </Tabs>
-        </section>
-        <section id="hosting" aria-labelledby="hosting-title" className="mt-16 rounded-[2rem] bg-arena-cream p-7 text-arena-teal sm:p-12">
-          <h2 id="hosting-title" className="text-3xl font-bold tracking-tight sm:text-5xl">Your first tournament as host</h2>
-          <ol className="mt-9 grid gap-8 md:grid-cols-3">
-            {[
-              { icon: ClipboardList, title: "Set the rules", detail: "Pick a game, set the entry limit, and decide what earns a win. Write down the tiebreak before anyone signs up." },
-              { icon: Share2, title: "Brief your players", detail: "Share the start time, time zone, and match instructions. For team events, give captains a deadline to confirm their rosters." },
-              { icon: ListChecks, title: "Confirm the next round", detail: "Review the scores with both sides. Settle any disputed result before announcing who advances and where they play next." },
-            ].map(({ icon: Icon, title, detail }) => (
-              <li key={title} className="border-t border-arena-teal/25 pt-5">
-                <Icon aria-hidden className="mb-5 size-6 text-arena-burgundy" />
-                <h3 className="text-xl font-semibold">{title}</h3>
-                <p className="mt-2 max-w-prose leading-relaxed">{detail}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section id="player-questions" aria-labelledby="questions-title" className="mt-16 grid gap-7 md:grid-cols-[1fr_1.5fr]">
-          <h2 id="questions-title" className="text-3xl font-bold tracking-tight sm:text-5xl">Before you play</h2>
-          <div className="divide-y divide-arena-peach/25 border-y border-arena-peach/25">
-            {[
-              ["Do I enter on my own or with a team?", "Chess, Dream League Soccer, and CODM 1v1 are individual events. For CODM team matches, check the roster size with your captain. Battle Royale events can be solo, duo, or squad."],
-              ["Who creates the CODM room?", "Check the room assignment from the host. The designated player or captain creates the room in CODM and shares the details with the competitors. The host moderates from outside the game."],
-              ["What if we disagree about the score?", "Send the host the match result and any screenshots before the next round. For a Dream League shootout, include the match score and the penalty score separately."],
-            ].map(([question, answer]) => (
-              <details key={question} className="group py-1">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-5 rounded py-4 font-semibold focus-visible:outline-2">
-                  {question}<ChevronDown aria-hidden className="size-5 shrink-0 text-arena-peach group-open:rotate-180" />
-                </summary>
-                <p className="max-w-prose pb-5 leading-relaxed text-arena-cream/90">{answer}</p>
-              </details>
-            ))}
+      <main>
+        <section className="royal-hero">
+          <div className="realm-wrap hero-inner">
+            <div>
+              <h1>
+                Enter the Arena.
+                <br />
+                <em>Fight for the Throne.</em>
+              </h1>
+              <p>
+                Host &amp; join gaming tournaments. No stress. Just compete.
+              </p>
+              <div className="actions">
+                <a className="gold-btn" href="#tournaments">
+                  <Trophy /> Join a Tournament
+                </a>
+                <Link className="line-btn" to="/signup">
+                  <Crown /> Host a Tournament
+                </Link>
+              </div>
+            </div>
+            <div className="crest" aria-hidden>
+              <div>
+                <Crown />
+              </div>
+            </div>
           </div>
         </section>
+        <div className="live-strip">
+          <div className="realm-wrap">
+            <Radio /> <strong>LIVE NOW:</strong> FC 26 Tournament - ₦50,000
+            Prize Pool - 12 slots left{" "}
+            <a href="#tournaments" aria-label="See tournament listings">
+              <ArrowRight />
+            </a>
+          </div>
+        </div>
+        <div className="realm-wrap">
+          <Section id="tournaments" title="Live now / Upcoming tournaments">
+            <div className="toolbar">
+              <p>Preview events · All times WAT</p>
+              <div className="filters" aria-label="Entry filters">
+                {["All", "Free", "Paid", "Web3"].map((f) => (
+                  <button
+                    key={f}
+                    aria-pressed={filter === f}
+                    onClick={() => {
+                      setFilter(f)
+                      setSelectedGame("")
+                    }}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {selectedGame && (
+              <button className="text-btn" onClick={() => setSelectedGame("")}>
+                Clear game filter · {selectedGame} ×
+              </button>
+            )}
+            <div className="event-grid">
+              {visible.map((e) => (
+                <Card key={e.game} className="event">
+                  <div className="cover">
+                    <img loading="lazy" src={e.image} alt="" />
+                    <span>
+                      {e.game === "FC 26"
+                        ? "● Live"
+                        : e.web3
+                          ? "Web3"
+                          : "Upcoming"}
+                    </span>
+                  </div>
+                  <div className="event-info">
+                    <small>{e.game}</small>
+                    <h3>{e.title}</h3>
+                    <p>
+                      <Trophy />
+                      {e.prize} prize pool
+                    </p>
+                    <p>
+                      <Users />
+                      {e.max - e.filled} slots left · {e.filled}/{e.max} filled
+                    </p>
+                    <progress
+                      value={e.filled}
+                      max={e.max}
+                      aria-label="Registration capacity"
+                    />
+                    <p>
+                      <Clock />
+                      {e.time} WAT
+                    </p>
+                    <div className="event-foot">
+                      <strong>
+                        {e.fee ? "₦" + e.fee.toLocaleString("en-NG") : "Free"}{" "}
+                        entry
+                      </strong>
+                      <button
+                        onClick={() =>
+                          setDetail({
+                            title: e.game + " · " + e.title,
+                            body: (
+                              <>
+                                <p>
+                                  {e.time} WAT · {e.prize} prize pool
+                                </p>
+                                <p>
+                                  This preview event is not accepting entries
+                                  yet.
+                                </p>
+                                <Link className="gold-btn" to="/signup">
+                                  Join MonarchArena
+                                </Link>
+                              </>
+                            ),
+                          })
+                        }
+                      >
+                        Register <ArrowRight />
+                      </button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </Section>
+          <Section id="how" title="How it works">
+            <div className="how-grid">
+              {[
+                [
+                  Flag,
+                  "Pick a Tournament",
+                  "Find your game and check the entry rules.",
+                ],
+                [
+                  Wallet,
+                  "Register / Connect Wallet",
+                  "Enter with your account or connect a wallet for Web3 events.",
+                ],
+                [
+                  Trophy,
+                  "Play, Win, Get Paid",
+                  "Play your rounds and claim your verified prize.",
+                ],
+              ].map(([Icon, title, copy], i) => {
+                const Symbol = Icon as typeof Flag
+                return (
+                  <article className="panel" key={String(title)}>
+                    <Symbol />
+                    <small>Step {i + 1}</small>
+                    <h3>{String(title)}</h3>
+                    <p>{String(copy)}</p>
+                  </article>
+                )
+              })}
+              <article className="panel host-mini">
+                <Share2 />
+                <h3>For hosts</h3>
+                <p>Create → Share Link → Manage Bracket</p>
+                <a href="#host">Explore hosting ↗</a>
+              </article>
+            </div>
+          </Section>
+          <Section id="games" title="Games we host">
+            <div className="game-strip">
+              {events.map((e) => (
+                <a
+                  key={e.game}
+                  href="#tournaments"
+                  onClick={() => {
+                    setSelectedGame(e.game)
+                    setFilter("All")
+                  }}
+                >
+                  <img loading="lazy" alt="" src={e.image} />
+                  <strong>{e.game}</strong>
+                </a>
+              ))}
+              <button
+                onClick={() =>
+                  setDetail({
+                    title: "Request a game",
+                    body: (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          const name = String(
+                            new FormData(event.currentTarget).get("game")
+                          ).trim()
+                          if (name) {
+                            try {
+                              localStorage.setItem(
+                                "monarch-requested-game",
+                                name
+                              )
+                              setDetail({
+                                title: "Game request saved",
+                                body: "Your suggestion is saved on this device.",
+                              })
+                            } catch {
+                              setDetail({
+                                title: "Storage unavailable",
+                                body: "Your browser could not save this request.",
+                              })
+                            }
+                          }
+                        }}
+                      >
+                        <label>
+                          Game name
+                          <input
+                            required
+                            pattern=".*\S.*"
+                            name="game"
+                            maxLength={80}
+                          />
+                        </label>
+                        <button className="gold-btn">
+                          Save request locally
+                        </button>
+                      </form>
+                    ),
+                  })
+                }
+              >
+                <Plus />
+                Request a Game
+              </button>
+            </div>
+          </Section>
+          <Section id="rankings" title="The Monarch ranking system">
+            <p>
+              Earn XP by competing and winning. Your rank carries across
+              tournaments.
+            </p>
+            <div className="rank-grid">
+              {["Rookie", "Adventurer", "Elder", "Monarch"].map((rank, i) => (
+                <article key={rank} className={"rank rank-" + i}>
+                  <Crown />
+                  <h3>{rank}</h3>
+                  <p>
+                    {
+                      [
+                        "0–999 XP",
+                        "1,000–4,999 XP",
+                        "5,000–9,999 XP",
+                        "10,000+ XP",
+                      ][i]
+                    }
+                  </p>
+                  <progress value={i + 1} max={4} aria-label={rank + " tier"} />
+                </article>
+              ))}
+            </div>
+          </Section>
+          <Section id="guild" title="Find your guild role">
+            <div className="role-grid">
+              {roles.map(({ name, icon: Icon, copy }) => (
+                <article key={name} className="panel">
+                  <Icon />
+                  <h3>{name}</h3>
+                  <p>{copy}</p>
+                </article>
+              ))}
+            </div>
+          </Section>
+          <Section id="leaderboard" title="Season leaderboard">
+            <div className="toolbar">
+              <p>Top Monarchs this season · Sample standings</p>
+              <button
+                className="line-btn"
+                aria-expanded={allRanks}
+                onClick={() => setAllRanks(!allRanks)}
+              >
+                {allRanks ? "Show Top 5" : "View Full Leaderboard"}{" "}
+                <ArrowRight />
+              </button>
+            </div>
+            <div className="scoreboard">
+              <table>
+                <thead>
+                  <tr>
+                    {["Rank", "Name", "Wins", "Points", "Prize Won"].map(
+                      (v) => (
+                        <th key={v}>{v}</th>
+                      )
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaders
+                    .slice(0, allRanks ? leaders.length : 5)
+                    .map(([name, wins, points, prize], i) => (
+                      <tr key={name}>
+                        <td>{i + 1}</td>
+                        <td>{name}</td>
+                        <td>{wins}</td>
+                        <td>{points.toLocaleString()}</td>
+                        <td>{prize}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+          <section className="host-banner realm-section" id="host">
+            <small>For organizers</small>
+            <h2>Host in 5 Minutes</h2>
+            <div className="features">
+              {[
+                [Network, "Create bracket"],
+                [Users, "Collect entries"],
+                [Wallet, "Auto payouts"],
+                [ShieldCheck, "Anti-cheat / Verification"],
+              ].map(([Icon, name]) => {
+                const Symbol = Icon as typeof Network
+                return (
+                  <span key={String(name)}>
+                    <Symbol />
+                    {String(name)}
+                  </span>
+                )
+              })}
+            </div>
+            <Link className="gold-btn" to="/signup">
+              Start Hosting <ArrowRight />
+            </Link>
+          </section>
+          <Section id="prizes" title="Prizes & payouts">
+            <p>
+              See the prize pool before you enter. Once results are verified,
+              winners receive payouts by bank transfer or wallet. Transfer times
+              depend on the payment network.
+            </p>
+            <div className="features">
+              <span>
+                <Landmark />
+                Bank transfer
+              </span>
+              <span>
+                <Coins />
+                USDT
+              </span>
+              <span>
+                <Wallet />
+                Wallet
+              </span>
+            </div>
+          </Section>
+          <Section id="community" title="Inside the community">
+            <div className="toolbar">
+              <p>Illustrative player and host testimonials</p>
+              <div className="social">
+                {social("Discord")}
+                {social("X")}
+              </div>
+            </div>
+            <div className="quote-grid">
+              {[
+                [
+                  "Luna",
+                  "FC player",
+                  "I check the entry fee and kickoff time before I pick my cup.",
+                ],
+                [
+                  "Rook",
+                  "Chess player",
+                  "I want to see the tiebreak rules before my first move.",
+                ],
+                [
+                  "Nova",
+                  "Tournament host",
+                  "One bracket link keeps every captain on the same page.",
+                ],
+              ].map(([name, role, quote]) => (
+                <figure className="panel" key={name}>
+                  <blockquote>“{quote}”</blockquote>
+                  <figcaption>
+                    {name} <small>{role}</small>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </Section>
+          <Section id="faq" title="Frequently asked questions">
+            <div className="questions">
+              {faq.map(([q, a]) => (
+                <details key={q}>
+                  <summary>
+                    {q}
+                    <ChevronDown />
+                  </summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </Section>
+          <section className="final-cta">
+            <Crown />
+            <h2>Your throne is waiting.</h2>
+            <Link className="gold-btn" to="/signup">
+              Join MonarchArena <ArrowRight />
+            </Link>
+          </section>
+        </div>
       </main>
-      <footer className="mx-auto flex max-w-7xl justify-between border-t border-white/10 px-6 py-6 text-sm text-arena-peach"><span>MonarchArena</span><a href="#" className="flex items-center gap-1">Back to top <ArrowUpRight size={15} /></a></footer>
+      <footer className="realm-wrap">
+        <Brand />
+        <nav>
+          {[
+            ...nav.filter(([n]) => n !== "Rankings"),
+            ["Community", "#community"],
+          ].map(([n, h]) => (
+            <a key={n} href={h}>
+              {n}
+            </a>
+          ))}
+        </nav>
+        <div className="social">
+          {["X", "Discord", "Instagram"].map(social)}
+        </div>
+        <small>© 2026 MonarchArena</small>
+      </footer>
+      {detail && (
+        <dialog
+          ref={(el) => {
+            if (el && !el.open) el.showModal()
+          }}
+          onClose={() => setDetail(null)}
+          aria-labelledby="detail-title"
+        >
+          <button
+            className="close"
+            aria-label="Close"
+            onClick={() => setDetail(null)}
+          >
+            <X />
+          </button>
+          <h2 id="detail-title">{detail.title}</h2>
+          {detail.body}
+        </dialog>
+      )}
     </div>
   )
 }
-
-
-
-
-

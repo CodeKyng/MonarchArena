@@ -1,0 +1,710 @@
+.kingdom {
+  --gold: #facc15;
+  --violet: #7c3aed;
+  --edge: #353041;
+  --muted: #c0b9cb;
+  background: #09080e;
+  color: #f7f5fb;
+  font-family: "Geist Variable", sans-serif;
+}
+.realm-wrap {
+  width: min(1216px, 92%);
+  margin-inline: auto;
+}
+.realm-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #0b0912f2;
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--edge);
+}
+.mast,
+.actions,
+.kingdom nav,
+.brand,
+.social,
+.features,
+.toolbar,
+.live-strip .realm-wrap,
+.event-foot,
+.event-info p {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.mast {
+  min-height: 68px;
+  justify-content: space-between;
+}
+.brand {
+  gap: 0.4rem;
+  font-size: 1.25rem;
+  font-weight: 850;
+  letter-spacing: -0.06em;
+}
+.brand span {
+  color: var(--gold);
+  margin-left: -0.4rem;
+}
+.brand svg {
+  color: var(--gold);
+  width: 30px;
+  height: 30px;
+}
+.kingdom nav,
+.login,
+.social {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.kingdom nav {
+  gap: 1.45rem;
+}
+.kingdom a:hover,
+.social button:hover {
+  color: var(--gold);
+}
+.kingdom button,
+.kingdom summary {
+  cursor: pointer;
+}
+.kingdom :focus-visible {
+  outline: 2px solid #e4c6ff;
+  outline-offset: 4px;
+}
+.kingdom .gold-btn,
+.kingdom .line-btn,
+.event-foot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 720;
+}
+.kingdom .gold-btn {
+  background: linear-gradient(120deg, #ffe483, var(--gold));
+  color: #211507;
+  box-shadow: 0 3px 18px #facc1519;
+}
+.kingdom .gold-btn:hover {
+  color: black;
+  filter: brightness(1.08);
+}
+.kingdom .line-btn,
+.event-foot button {
+  border: 1px solid #76608c;
+  background: #20172ccf;
+  color: #fff;
+}
+.gold-btn svg,
+.line-btn svg,
+.event-foot svg,
+.live-strip svg,
+.features svg {
+  width: 1rem;
+  height: 1rem;
+}
+.menu-toggle {
+  display: none;
+}
+.royal-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #160b2a;
+}
+.royal-hero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #090711 3%, #100a1dea 35%, #25103d66 78%),
+    linear-gradient(0deg, #100a19, transparent 40%),
+    url("https://api.duniagames.co.id/api/content/upload/file/2163807891582723070.jpg")
+      center 55% / cover;
+}
+.hero-inner {
+  min-height: 475px;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  align-items: center;
+  padding-block: 4.2rem;
+}
+.kingdom h1 {
+  font-size: clamp(3.2rem, 5.45vw, 5.9rem);
+  font-weight: 850;
+  letter-spacing: -0.068em;
+  line-height: 0.99;
+}
+.kingdom h1 em {
+  color: var(--gold);
+  font-weight: 750;
+}
+.hero-inner p {
+  color: #ded9e8;
+  margin: 1.35rem 0 2rem;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.crest {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+}
+.crest:before {
+  content: "";
+  position: absolute;
+  width: 95%;
+  aspect-ratio: 1;
+  background: radial-gradient(ellipse, #8541d472, transparent 67%);
+  z-index: -1;
+}
+.crest > div {
+  width: clamp(130px, 15vw, 215px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg);
+  background: linear-gradient(145deg, #341461ed, #100b1ed9);
+  border: 2px solid #d7ad49;
+  outline: 1px solid #99723b;
+  outline-offset: 10px;
+  box-shadow:
+    0 0 70px #7c3aed85,
+    inset 0 0 40px #a768ed44;
+}
+.crest svg {
+  width: 68%;
+  height: 68%;
+  transform: rotate(-45deg);
+  color: #ffe292;
+  fill: #a47729;
+  stroke-width: 1;
+  filter: drop-shadow(0 4px 8px #000);
+}
+.live-strip {
+  background: #191022;
+  border-block: 1px solid #52305c;
+  font-size: 0.85rem;
+}
+.live-strip .realm-wrap {
+  padding-block: 0.75rem;
+  gap: 0.6rem;
+}
+.live-strip svg,
+.live-strip strong {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.live-strip a {
+  margin-left: auto;
+}
+.realm-section,
+.final-cta {
+  scroll-margin-top: 85px;
+  padding-block: 3.2rem;
+  border-bottom: 1px solid var(--edge);
+}
+.kingdom h2 {
+  font-size: clamp(1.65rem, 3vw, 2.6rem);
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+}
+.kingdom h3 {
+  font-weight: 720;
+  font-size: 1.12rem;
+  letter-spacing: -0.025em;
+}
+.realm-section > p,
+.toolbar p,
+.panel p,
+.rank p,
+.questions p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.realm-section > p {
+  margin-top: 0.75rem;
+  max-width: 65ch;
+}
+.toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.filters,
+.features,
+.social {
+  display: flex;
+  flex-wrap: wrap;
+}
+.filters {
+  gap: 0.3rem;
+}
+.filters button {
+  padding: 0.4rem 0.9rem;
+  border-radius: 2rem;
+  border: 1px solid var(--edge);
+  font-size: 0.83rem;
+}
+.filters [aria-pressed="true"] {
+  background: var(--violet);
+  border-color: #a871ff;
+  color: white;
+}
+.text-btn {
+  margin-bottom: 1rem;
+  color: var(--gold);
+}
+.event-grid,
+.rank-grid,
+.role-grid,
+.quote-grid,
+.how-grid,
+.game-strip {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.event-grid,
+.quote-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.kingdom .event,
+.panel,
+.rank,
+.scoreboard,
+.questions,
+.game-strip > a,
+.game-strip > button {
+  background: linear-gradient(150deg, #211b2d, #100f17);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.kingdom .event {
+  padding: 0;
+  gap: 0;
+  color: inherit;
+  overflow: hidden;
+}
+.event,
+.panel,
+.rank,
+.game-strip a {
+  transition:
+    transform 0.23s,
+    border-color 0.23s;
+}
+.event:hover,
+.panel:hover,
+.rank:hover,
+.game-strip a:hover {
+  transform: translateY(-3px);
+  border-color: #8a68aa;
+}
+.cover {
+  height: clamp(120px, 13vw, 175px);
+  position: relative;
+  background: linear-gradient(120deg, #40205b, #22213e);
+}
+.cover img,
+.game-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover span {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  border: 1px solid #b08ac5;
+  border-radius: 5px;
+  padding: 0.18rem 0.45rem;
+  background: #302041e8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: white;
+}
+.event-info {
+  padding: 1.1rem;
+}
+.kingdom small {
+  font-size: 0.74rem;
+  color: #dfc0ff;
+}
+.event-info h3 {
+  font-size: 1.4rem;
+  margin: 0.15rem 0 0.75rem;
+}
+.event-info p {
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.35rem 0;
+}
+.event-info svg,
+.panel > svg,
+.features svg {
+  color: var(--gold);
+}
+.event-info svg {
+  width: 15px;
+  height: 15px;
+}
+.kingdom progress {
+  width: 100%;
+  height: 4px;
+  display: block;
+  appearance: none;
+  background: #383141;
+  margin: 0.6rem 0;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.kingdom progress::-webkit-progress-bar {
+  background: #383141;
+}
+.kingdom progress::-webkit-progress-value {
+  background: var(--violet);
+}
+.kingdom progress::-moz-progress-bar {
+  background: var(--violet);
+}
+.event-foot {
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  font-size: 0.83rem;
+}
+.event-foot button {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.65rem;
+}
+.how-grid,
+.rank-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.panel,
+.rank {
+  padding: 1.35rem;
+}
+.panel small,
+.panel h3 {
+  display: block;
+  margin-top: 0.5rem;
+}
+.panel p,
+.rank p {
+  font-size: 0.88rem;
+  margin-top: 0.4rem;
+}
+.host-mini,
+.host-banner {
+  background: linear-gradient(115deg, #2e1948, #241142 70%, #46216b);
+}
+.host-mini a {
+  color: var(--gold);
+  display: inline-block;
+  margin-top: 0.7rem;
+  font-size: 0.85rem;
+}
+.game-strip {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.game-strip > a,
+.game-strip > button {
+  min-height: 110px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.game-strip img {
+  height: 80px;
+}
+.game-strip strong {
+  padding: 0.5rem;
+}
+.game-strip > button {
+  align-content: center;
+  gap: 0.45rem;
+  border-style: dashed;
+  color: var(--gold);
+}
+.rank {
+  text-align: center;
+}
+.rank svg {
+  margin: 0 auto 0.8rem;
+  width: 42px;
+  height: 42px;
+  color: #bcc5d5;
+}
+.rank-1 svg {
+  color: #ab83ff;
+}
+.rank-2 svg {
+  color: #e6b67d;
+}
+.rank-3 svg {
+  color: var(--gold);
+  filter: drop-shadow(0 0 12px #facc1580);
+}
+.rank-3 {
+  border-color: #a48143;
+}
+.rank progress {
+  margin-top: 1rem;
+}
+.role-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.scoreboard {
+  overflow-x: auto;
+}
+.kingdom table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.kingdom th,
+.kingdom td {
+  padding: 0.88rem 1rem;
+  border-bottom: 1px solid var(--edge);
+}
+.kingdom th {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.kingdom td:last-child,
+.kingdom tr:first-child td:first-child {
+  color: var(--gold);
+}
+.host-banner,
+.final-cta {
+  border-radius: 18px;
+  padding: 2.5rem;
+  margin: 2rem 0;
+}
+.features {
+  margin: 1.4rem 0;
+}
+.features span {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid #51435f;
+  border-radius: 0.5rem;
+  padding: 0.65rem;
+}
+.quote-grid figcaption {
+  color: var(--gold);
+  margin-top: 1.3rem;
+}
+.questions {
+  margin-top: 1.4rem;
+  padding: 0 1.4rem;
+}
+.questions details + details {
+  border-top: 1px solid var(--edge);
+}
+.questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 0;
+  font-weight: 600;
+}
+.questions svg {
+  width: 16px;
+}
+.questions details[open] svg {
+  transform: rotate(180deg);
+}
+.questions p {
+  padding-bottom: 1rem;
+}
+.final-cta {
+  text-align: center;
+  background: radial-gradient(ellipse at top, #4a2675, #170e24 80%);
+  border: 1px solid #493653;
+}
+.final-cta > svg {
+  color: var(--gold);
+  margin: 0 auto 1rem;
+}
+.final-cta h2 {
+  margin-bottom: 1.4rem;
+}
+.kingdom footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-block: 2rem;
+}
+.kingdom dialog {
+  margin: auto;
+  max-width: min(92vw, 430px);
+  padding: 2rem;
+  border: 1px solid #664c83;
+  border-radius: 16px;
+  background: #17111f;
+  color: white;
+}
+.kingdom dialog::backdrop {
+  background: #05020acb;
+}
+.kingdom dialog h2 {
+  font-size: 1.5rem;
+  padding-right: 1rem;
+  margin-bottom: 1rem;
+}
+.kingdom dialog p,
+.kingdom dialog input {
+  margin: 0.7rem 0;
+}
+.kingdom dialog input {
+  display: block;
+  border: 1px solid #776786;
+  padding: 0.6rem;
+  width: 100%;
+}
+.close {
+  position: absolute;
+  right: 0.6rem;
+  top: 0.6rem;
+}
+.close svg {
+  width: 17px;
+}
+@media (max-width: 900px) {
+  .event-grid,
+  .how-grid,
+  .role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .game-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mast nav {
+    gap: 0.7rem;
+  }
+}
+@media (max-width: 700px) {
+  .menu-toggle {
+    display: block;
+  }
+  .mast nav {
+    display: none;
+  }
+  .mast nav.open {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #131019;
+    padding: 1.25rem 5%;
+    border-bottom: 1px solid var(--edge);
+  }
+  .hero-inner {
+    grid-template-columns: 1fr;
+    min-height: 370px;
+  }
+  .crest {
+    display: none;
+  }
+  .hero-inner p {
+    max-width: 32ch;
+  }
+  .live-strip .realm-wrap {
+    font-size: 0.72rem;
+  }
+  .role-grid,
+  .rank-grid,
+  .game-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .event-grid,
+  .quote-grid {
+    grid-template-columns: 1fr;
+  }
+  .cover {
+    height: 175px;
+  }
+  .realm-section {
+    padding-block: 2rem;
+  }
+  .mast .actions {
+    gap: 0.65rem;
+  }
+  .kingdom footer nav {
+    flex-wrap: wrap;
+  }
+  .host-banner {
+    padding: 1.5rem;
+  }
+  .hero-inner .actions {
+    gap: 0.6rem;
+  }
+}
+@media (max-width: 420px) {
+  .login {
+    display: none;
+  }
+  .how-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-inner h1 {
+    font-size: 2.85rem;
+  }
+  .role-grid .panel {
+    padding: 1rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.kingdom) {
+    scroll-behavior: smooth;
+  }
+  .hero-inner {
+    animation: royal-entry 0.6s ease-out;
+  }
+  .live-strip svg:first-child {
+    animation: beacon 2s ease-in-out infinite;
+  }
+  @keyframes royal-entry {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes beacon {
+    50% {
+      opacity: 0.65;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kingdom * {
+    transition: none !important;
+  }
+}
