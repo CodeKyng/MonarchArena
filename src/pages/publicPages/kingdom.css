@@ -203,7 +203,7 @@
   color: var(--gold);
   flex-shrink: 0;
 }
-.live-strip a {
+.live-strip a:last-child {
   margin-left: auto;
 }
 .realm-section,
@@ -664,9 +664,11 @@
   }
 }
 @media (max-width: 420px) {
-  .login {
-    display: none;
-  }
+  .mast { flex-wrap: wrap; gap: .35rem; padding-block: .5rem; }
+  .mast .brand { font-size: 1rem; }
+  .mast .actions { gap: .5rem; }
+  .mast .gold-btn { padding: .45rem .6rem; }
+  .mast .gold-btn svg { display:none; }
   .how-grid {
     grid-template-columns: 1fr;
   }
@@ -708,3 +710,5 @@
     transition: none !important;
   }
 }
+
+

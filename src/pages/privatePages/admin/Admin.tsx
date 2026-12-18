@@ -1,3 +1,10 @@
+import {
+  TournamentNames,
+  NamedActivity,
+  TournamentLink,
+} from "@/components/TournamentLink"
+import { runTransaction } from "@firebase/firestore"
+import { database, documentAt, useDocument } from "@/lib/firestore"
 import { useEffect, useState } from "react"
 import {
   Link,
@@ -103,7 +110,7 @@ function Overview({ s, ask }: Props) {
             {s.activity.slice(0, 4).map((a, i) => (
               <li key={i}>
                 <Activity />
-                {a}
+                <NamedActivity text={a} />
               </li>
             ))}
           </ul>
@@ -119,7 +126,7 @@ function Overview({ s, ask }: Props) {
           rows={live
             .slice(0, 4)
             .map((t) => [
-              t.name,
+              <TournamentLink name={t.name} tournament={t} />,
               t.game,
               t.players + "/" + t.max,
               <Badge v={t.status} />,
@@ -170,7 +177,7 @@ export default function Admin() {
   return access === "allowed" ? <Workspace /> : null
 }
 function Workspace() {
-  const [s, set] = useState<Store>(() => {
+  const [legacy] = useState<Store>(() => {
       try {
         return JSON.parse(localStorage.getItem(key) || "null") ?? seed()
       } catch {
@@ -182,119 +189,159 @@ function Workspace() {
     [mobile, menu] = useState(false),
     [q, search] = useState("")
   const navigate = useNavigate()
+  const path = "arenaAdmin/workspace"
+  const remote = useDocument<Store>(path)
+  const s = remote.value ?? legacy
   const change: Change = (msg, apply) => {
-    const next = structuredClone(s)
-    apply(next)
-    next.activity.unshift(msg)
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-      window.dispatchEvent(new Event("admin-preview-changed"))
-      notify(msg)
-    } catch {
-      notify(msg + " · Browser storage is unavailable.")
-    }
-    set(next)
+    if (!database || remote.error || remote.loading) return
+    void runTransaction(database, async (tx) => {
+      const ref = documentAt(path),
+        snapshot = await tx.get(ref)
+      const next = structuredClone((snapshot.data() as Store) ?? legacy)
+      if (snapshot.exists() && JSON.stringify(next) !== JSON.stringify(s))
+        throw Error("Workspace changed. Review and retry.")
+      apply(next)
+      const uid = auth?.currentUser?.uid
+      if (!uid) throw Error("Sign in to update tournaments.")
+      for (const t of next.tournaments) {
+        if (!s.tournaments.some((existing) => existing.id === t.id)) {
+          t.seriesId = uid + "_" + t.id
+          tx.set(documentAt("arenaSeries/" + t.seriesId), {
+            owner: uid,
+            source: t.id,
+            creator: t.host,
+            title: t.name,
+            game: t.game,
+            bio: t.prize + " prize pool.",
+            firstDate: t.date,
+            avatar: "",
+            cover: "",
+          })
+        }
+      }
+      next.activity.unshift(msg)
+      tx.set(ref, next)
+      tx.set(documentAt("arenaPublic/featured"), {
+        events: next.tournaments
+          .filter((t) => t.featured)
+          .map(({ id, name, game, prize, seriesId, host, date }) => ({
+            id,
+            name,
+            game,
+            prize,
+            host,
+            date,
+            ...(seriesId ? { seriesId } : {}),
+          })),
+      })
+    })
+      .then(() => notify(msg))
+      .catch((err) => notify("Could not save: " + err.message))
   }
+  if (remote.loading || remote.error)
+    return (
+      <main role="status">{remote.error || "Loading administration…"}</main>
+    )
   const props = { s, change, ask }
   const open = s.reports.filter((r) => r.status === "Open").length
   return (
-    <div className="ad">
-      <aside className={mobile ? "expanded" : ""}>
-        <Link to="/" className="ad-brand">
-          <img src="/monarch-crest.png" alt="" />
-          Monarch<span>Arena</span>
-        </Link>
-        <small>ADMINISTRATION</small>
-        <nav>
-          {pages.map(([path, title, Icon]) => (
-            <NavLink
-              end
-              key={title}
-              onClick={() => menu(false)}
-              to={"/admin" + (path ? "/" + path : "")}
-            >
-              <Icon />
-              {title}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="ad-identity">
-          <i>CK</i>
-          <div>
-            <b>CodeKyng</b>
-            <small>Super Admin</small>
-          </div>
-        </div>
-      </aside>
-      <main>
-        <header>
-          <button
-            aria-label="Toggle admin navigation"
-            aria-expanded={mobile}
-            className="ad-menu"
-            onClick={() => menu(!mobile)}
-          >
-            <Menu />
-          </button>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              navigate("/admin/tournaments?q=" + encodeURIComponent(q))
-            }}
-          >
-            <Search />
-            <input
-              aria-label="Search tournaments"
-              placeholder="Search tournaments or hosts…"
-              value={q}
-              onChange={(e) => search(e.target.value)}
-            />
-          </form>
-          <span className="ad-mode">Local admin preview</span>
-          <Link
-            to="/admin/reports"
-            className="ad-bell"
-            aria-label={open + " open disputes"}
-          >
-            <Bell />
-            <sup>{open}</sup>
+    <TournamentNames.Provider value={s.tournaments}>
+      <div className="ad">
+        <aside className={mobile ? "expanded" : ""}>
+          <Link to="/" className="ad-brand">
+            <img src="/monarch-crest.png" alt="" />
+            Monarch<span>Arena</span>
           </Link>
-          <span className="ad-person">
-            <i>CK</i>
-          </span>
-        </header>
-        <div className="ad-main">
-          <div className="ad-path">
-            <ShieldCheck /> Administration
-          </div>
-          {message && (
-            <div role="status" className="ad-flash">
-              {message}
-              <button
-                aria-label="Dismiss notification"
-                onClick={() => notify("")}
+          <small>ADMINISTRATION</small>
+          <nav>
+            {pages.map(([path, title, Icon]) => (
+              <NavLink
+                end
+                key={title}
+                onClick={() => menu(false)}
+                to={"/admin" + (path ? "/" + path : "")}
               >
-                ×
-              </button>
+                <Icon />
+                {title}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ad-identity">
+            <i>CK</i>
+            <div>
+              <Link to="/dashboard/profile">CodeKyng</Link>
+              <small>Super Admin</small>
             </div>
-          )}
-          <Routes>
-            <Route index element={<Overview {...props} />} />
-            <Route path="tournaments" element={<Tournaments {...props} />} />
-            <Route path="players" element={<Players {...props} />} />
-            <Route path="hosts" element={<Hosts {...props} />} />
-            <Route path="payments" element={<Payments {...props} />} />
-            <Route path="reports" element={<Reports {...props} />} />
-            <Route path="settings" element={<Settings {...props} />} />
-            <Route path="*" element={<Navigate to="/admin" replace />} />
-          </Routes>
-        </div>
-      </main>
-      {prompt && (
-        <Dialog key={prompt.title} prompt={prompt} close={() => ask(null)} />
-      )}
-    </div>
+          </div>
+        </aside>
+        <main>
+          <header>
+            <button
+              aria-label="Toggle admin navigation"
+              aria-expanded={mobile}
+              className="ad-menu"
+              onClick={() => menu(!mobile)}
+            >
+              <Menu />
+            </button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                navigate("/admin/tournaments?q=" + encodeURIComponent(q))
+              }}
+            >
+              <Search />
+              <input
+                aria-label="Search tournaments"
+                placeholder="Search tournaments or hosts…"
+                value={q}
+                onChange={(e) => search(e.target.value)}
+              />
+            </form>
+            <span className="ad-mode">Local admin preview</span>
+            <Link
+              to="/admin/reports"
+              className="ad-bell"
+              aria-label={open + " open disputes"}
+            >
+              <Bell />
+              <sup>{open}</sup>
+            </Link>
+            <span className="ad-person">
+              <i>CK</i>
+            </span>
+          </header>
+          <div className="ad-main">
+            <div className="ad-path">
+              <ShieldCheck /> Administration
+            </div>
+            {message && (
+              <div role="status" className="ad-flash">
+                <NamedActivity text={message} />
+                <button
+                  aria-label="Dismiss notification"
+                  onClick={() => notify("")}
+                >
+                  ×
+                </button>
+              </div>
+            )}
+            <Routes>
+              <Route index element={<Overview {...props} />} />
+              <Route path="tournaments" element={<Tournaments {...props} />} />
+              <Route path="players" element={<Players {...props} />} />
+              <Route path="hosts" element={<Hosts {...props} />} />
+              <Route path="payments" element={<Payments {...props} />} />
+              <Route path="reports" element={<Reports {...props} />} />
+              <Route path="settings" element={<Settings {...props} />} />
+              <Route path="*" element={<Navigate to="/admin" replace />} />
+            </Routes>
+          </div>
+        </main>
+        {prompt && (
+          <Dialog key={prompt.title} prompt={prompt} close={() => ask(null)} />
+        )}
+      </div>
+    </TournamentNames.Provider>
   )
 }
-
-

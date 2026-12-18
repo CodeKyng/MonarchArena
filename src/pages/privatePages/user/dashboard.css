@@ -607,3 +607,4 @@
     }
   }
 }
+.community-cover{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:linear-gradient(120deg,#321b4a,#694194);margin:16px 0;padding:36px 24px}.community-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.community-cover:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#10091ae8,#10091a60)}.community-avatar{width:76px;height:76px;object-fit:cover;border-radius:18px;margin-bottom:12px}.community-post{border-top:1px solid var(--line);padding:16px 0}.community-post p{white-space:pre-wrap;overflow-wrap:anywhere}.community-post button[aria-pressed=true]{background:#7c3aed}

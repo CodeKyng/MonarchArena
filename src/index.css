@@ -146,3 +146,13 @@
   --accent-foreground: var(--color-arena-burgundy);
   --ring: var(--color-arena-burgundy);
 }
+.tournament-link { text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: .18em; } .tournament-link:hover { color: #facc15; } .tournament-link:focus-visible { outline: 2px solid #ab82ff; outline-offset: 3px; }
+.arena-modal { color-scheme:dark }
+.arena-modal form,.arena-modal label { display:grid;gap:.55rem }
+.arena-modal form { gap:1rem }
+.arena-modal input,.arena-modal select,.arena-modal textarea {width:100%;border:1px solid #5b4c68;border-radius:.5rem;background:#110d17;color:#fff;padding:.65rem .75rem}
+.arena-modal :is(.db-line,.ad-actions){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.arena-modal :is(form button,.gold-btn,.ad-actions button){border:1px solid #5b4c68;border-radius:.5rem;background:#32263c;color:white;padding:.55rem .85rem;cursor:pointer}
+.arena-modal :is(.db-gold,.gold-btn,.primary){background:#facc15;color:#211509}
+.arena-modal .danger,.arena-modal [role=alert]{color:#ffafba}
+.arena-modal :focus-visible{outline:2px solid #d3aaff;outline-offset:2px}

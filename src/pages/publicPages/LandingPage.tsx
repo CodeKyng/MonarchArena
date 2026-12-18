@@ -1,5 +1,10 @@
+import { GamerTag } from "@/components/GamerTag"
+import {ArenaDialog} from "@/components/ArenaDialog"
+import { TournamentLink } from "@/components/TournamentLink"
+import { setDoc } from "@firebase/firestore"
+import { useDocument, documentAt } from "@/lib/firestore"
 import { useSession } from "@/lib/session"
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 import {
   ArrowRight,
@@ -27,7 +32,7 @@ import {
 import { Card } from "@/components/ui/card"
 import "./kingdom.css"
 
-import { events } from "@/lib/tournaments"
+import { events, sampleId } from "@/lib/tournaments"
 const leaders = [
   ["CrownShift", 18, 4820, "₦120,000"],
   ["LunaByte", 16, 4510, "₦95,000"],
@@ -96,7 +101,8 @@ const faq = [
 function Brand() {
   return (
     <Link className="brand" to="/">
-      <img src="/monarch-crest.png" alt="" width="36" height="36" /> Monarch<span>Arena</span>
+      <img src="/monarch-crest.png" alt="" width="36" height="36" /> Monarch
+      <span>Arena</span>
     </Link>
   )
 }
@@ -118,19 +124,15 @@ function Section({
 }
 export default function LandingPage() {
   const user = useSession()
-  const [featured,setFeatured]=useState<{id:string;name:string;game:string;prize:string}[]>([])
-  useEffect(()=>{
-    function read(){try{const workspace=JSON.parse(localStorage.getItem("monarch.admin.preview.v1")||"null");setFeatured(workspace?.tournaments?.filter((t:{featured:boolean})=>t.featured)||[])}catch{setFeatured([])}}
-    read()
-    window.addEventListener("storage",read)
-    window.addEventListener("admin-preview-changed",read)
-    return ()=>{window.removeEventListener("storage",read);window.removeEventListener("admin-preview-changed",read)}
-  },[])
+  const featured =
+    useDocument<{
+      events: { id: string; name: string; game: string; prize: string }[]
+    }>("arenaPublic/featured").value?.events ?? []
   const [filter, setFilter] = useState("All")
   const [allRanks, setAllRanks] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [detail, setDetail] = useState<{
-    title: string
+    title: ReactNode
     body: ReactNode
   } | null>(null)
   const [selectedGame, setSelectedGame] = useState("")
@@ -175,13 +177,21 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="actions">
-            {user ? <Link to="/dashboard" className="gold-btn">Dashboard</Link> : <><Link className="login" to="/login">
-              Log in
-            </Link>
-            <Link className="gold-btn" to="/signup">
-              Join Now <ArrowRight />
-            </Link>
-            </>}<button
+            {user ? (
+              <Link to="/dashboard" className="gold-btn">
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link className="login" to="/login">
+                  Log in
+                </Link>
+                <Link className="gold-btn" to="/signup">
+                  Sign up <ArrowRight />
+                </Link>
+              </>
+            )}
+            <button
               className="menu-toggle"
               aria-label="Toggle navigation"
               aria-expanded={mobile}
@@ -213,14 +223,20 @@ export default function LandingPage() {
                 </Link>
               </div>
             </div>
-            <div className="crest" aria-hidden><img src="/monarch-crest.png" alt="" className="relative w-3/5 max-w-72 drop-shadow-2xl" />
+            <div className="crest" aria-hidden>
+              <img
+                src="/monarch-crest.png"
+                alt=""
+                className="relative w-3/5 max-w-72 drop-shadow-2xl"
+              />
             </div>
           </div>
         </section>
         <div className="live-strip">
           <div className="realm-wrap">
-            <Radio /> <strong>LIVE NOW:</strong> FC 26 Tournament - ₦50,000
-            Prize Pool - 12 slots left{" "}
+            <Radio /> <strong>LIVE NOW:</strong>{" "}
+            <TournamentLink name="Crown Cup">FC 26 Tournament</TournamentLink> -
+            ₦50,000 Prize Pool - 12 slots left{" "}
             <a href="#tournaments" aria-label="See tournament listings">
               <ArrowRight />
             </a>
@@ -250,7 +266,19 @@ export default function LandingPage() {
                 Clear game filter · {selectedGame} ×
               </button>
             )}
-            {featured.length>0&&<aside className="panel"><h3>Featured tournaments</h3>{featured.map(t=><p key={t.id}><strong>{t.name}</strong> · {t.game} · {t.prize}</p>)}</aside>}
+            {featured.length > 0 && (
+              <aside className="panel">
+                <h3>Featured tournaments</h3>
+                {featured.map((t) => (
+                  <p key={t.id}>
+                    <strong>
+                      <TournamentLink name={t.name} tournament={t} />
+                    </strong>{" "}
+                    · {t.game} · {t.prize}
+                  </p>
+                ))}
+              </aside>
+            )}
             <div className="event-grid">
               {visible.map((e) => (
                 <Card key={e.game} className="event">
@@ -266,7 +294,11 @@ export default function LandingPage() {
                   </div>
                   <div className="event-info">
                     <small>{e.game}</small>
-                    <h3>{e.title}</h3>
+                    <h3>
+                      <Link to={"/dashboard/community/" + sampleId(e.title)}>
+                        {e.title}
+                      </Link>
+                    </h3>
                     <p>
                       <Trophy />
                       {e.prize} prize pool
@@ -292,7 +324,11 @@ export default function LandingPage() {
                       <button
                         onClick={() =>
                           setDetail({
-                            title: e.game + " · " + e.title,
+                            title: (
+                              <>
+                                {e.game} · <TournamentLink name={e.title} />
+                              </>
+                            ),
                             body: (
                               <>
                                 <p>
@@ -376,25 +412,32 @@ export default function LandingPage() {
                     title: "Request a game",
                     body: (
                       <form
-                        onSubmit={(event) => {
+                        onSubmit={async (event) => {
                           event.preventDefault()
                           const name = String(
                             new FormData(event.currentTarget).get("game")
                           ).trim()
                           if (name) {
                             try {
-                              localStorage.setItem(
-                                "monarch-requested-game",
-                                name
+                              if (!user) {
+                                setDetail({
+                                  title: "Sign in to request a game",
+                                  body: <Link to="/login">Log in</Link>,
+                                })
+                                return
+                              }
+                              await setDoc(
+                                documentAt("arenaGameRequests/" + user.uid),
+                                { name }
                               )
                               setDetail({
                                 title: "Game request saved",
-                                body: "Your suggestion is saved on this device.",
+                                body: "Your suggestion was submitted to MonarchArena.",
                               })
                             } catch {
                               setDetail({
                                 title: "Storage unavailable",
-                                body: "Your browser could not save this request.",
+                                body: "Your request could not be submitted. Try again.",
                               })
                             }
                           }
@@ -409,9 +452,7 @@ export default function LandingPage() {
                             maxLength={80}
                           />
                         </label>
-                        <button className="gold-btn">
-                          Save request locally
-                        </button>
+                        <button className="gold-btn">Submit request</button>
                       </form>
                     ),
                   })
@@ -487,7 +528,7 @@ export default function LandingPage() {
                     .map(([name, wins, points, prize], i) => (
                       <tr key={name}>
                         <td>{i + 1}</td>
-                        <td>{name}</td>
+                        <td><GamerTag tag={String(name)}/></td>
                         <td>{wins}</td>
                         <td>{points.toLocaleString()}</td>
                         <td>{prize}</td>
@@ -570,7 +611,7 @@ export default function LandingPage() {
                 <figure className="panel" key={name}>
                   <blockquote>“{quote}”</blockquote>
                   <figcaption>
-                    {name} <small>{role}</small>
+                    <GamerTag tag={String(name)}/> <small>{role}</small>
                   </figcaption>
                 </figure>
               ))}
@@ -616,31 +657,9 @@ export default function LandingPage() {
         <small>© 2026 MonarchArena</small>
       </footer>
       {detail && (
-        <dialog
-          ref={(el) => {
-            if (el && !el.open) el.showModal()
-          }}
-          onClose={() => setDetail(null)}
-          aria-labelledby="detail-title"
-        >
-          <button
-            className="close"
-            aria-label="Close"
-            onClick={() => setDetail(null)}
-          >
-            <X />
-          </button>
-          <h2 id="detail-title">{detail.title}</h2>
-          {detail.body}
-        </dialog>
+        <ArenaDialog title={detail.title} close={()=>setDetail(null)}>{detail.body}</ArenaDialog>
       )}
     </div>
   )
 }
-
-
-
-
-
-
 

@@ -66,3 +66,9 @@ export const events = [
       "https://images.unsplash.com/photo-1611996575749-79a3a250f948?w=720&q=85",
   },
 ]
+export const sampleId = (title: string) =>
+  "sample-" +
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-$/, "")

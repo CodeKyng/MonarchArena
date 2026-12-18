@@ -1,0 +1,222 @@
+.account-page {
+  min-height: 100svh;
+  color-scheme: dark;
+  color: #faf6ff;
+  background:
+    radial-gradient(ellipse at 50% 24%, #291a3d 0, transparent 48%), #0c0911;
+  font-family: "Geist Variable", sans-serif;
+}
+.account-header {
+  max-width: 1200px;
+  margin: auto;
+  min-height: 72px;
+  padding: 12px 5%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.account-brand,
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+}
+.account-brand {
+  font-size: 20px;
+  font-weight: 780;
+  letter-spacing: -0.055em;
+}
+.account-brand img {
+  margin-right: 8px;
+  object-fit: contain;
+}
+.account-brand span,
+.auth-link {
+  color: #ffdb57;
+}
+.auth-link {
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.auth-link:hover {
+  text-decoration: underline;
+}
+.account-stage {
+  width: min(92%, 450px);
+  margin: auto;
+  min-height: calc(100svh - 72px);
+  padding: 30px 0 54px;
+  display: grid;
+  align-content: center;
+}
+.account-page .account-card {
+  background: #18141e;
+  color: #faf6ff;
+  border: 1px solid #413548;
+  box-shadow: 0 20px 80px #05030755;
+  gap: 18px;
+  padding: clamp(22px, 4vw, 42px);
+  border-radius: 20px;
+}
+.account-card h1,
+.account-art h2 {
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 760;
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+}
+.account-card p,
+.account-card footer,
+.account-art p {
+  font-size: 14px;
+  color: #c5bbcd;
+  margin-top: 8px;
+}
+.account-login .account-card header {
+  text-align: center;
+}
+.login-crest {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  margin: 0 auto 14px;
+}
+.account-card form {
+  display: grid;
+  gap: 16px;
+}
+.account-card label,
+.account-field {
+  display: grid;
+  gap: 6px;
+}
+.account-card label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.account-card input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #66586e;
+  border-radius: 8px;
+  background: #100d15;
+  color: #fff;
+  padding: 0 12px;
+}
+.account-card input::placeholder {
+  color: #978a9e;
+}
+.account-secret {
+  position: relative;
+}
+.account-secret input {
+  padding-right: 48px;
+}
+.account-secret button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: #cbbfd5;
+}
+.account-page :focus-visible {
+  outline: 2px solid #c491ff;
+  outline-offset: 2px;
+}
+.account-page .account-google,
+.account-page .account-submit {
+  height: 44px;
+  border-radius: 8px;
+  font-weight: 650;
+}
+.account-page .account-google {
+  background: #f9f5fc;
+  color: #211729;
+}
+.account-page .account-submit {
+  background: #facc15;
+  color: #201805;
+}
+.account-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b7aabd;
+  font-size: 12px;
+}
+.account-divider:before,
+.account-divider:after {
+  content: "";
+  height: 1px;
+  background: #44384c;
+  flex: 1;
+}
+.account-card footer {
+  text-align: center;
+}
+.account-card .auth-error {
+  color: #ffb3bf;
+}
+.account-card .account-status {
+  color: #ecce85;
+  font-size: 13px;
+  margin: 0;
+}
+.account-register .account-stage {
+  width: min(92%, 920px);
+  grid-template-columns: 0.9fr 1.1fr;
+}
+.account-art {
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    #674094,
+    #31194d 48%,
+    #1b102b 86%
+  );
+  border-radius: 20px 0 0 20px;
+  border: 1px solid #533961;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 32px;
+  padding: 38px;
+}
+.account-art img {
+  width: min(95%, 240px);
+  align-self: center;
+  filter: drop-shadow(0 12px 22px #0a0717aa);
+}
+.account-art svg {
+  color: #facc15;
+  margin-bottom: 12px;
+}
+.account-art p {
+  max-width: 32ch;
+  line-height: 1.6;
+}
+.account-register .account-card {
+  border-radius: 0 20px 20px 0;
+}
+@media (max-width: 720px) {
+  .account-register .account-stage {
+    width: min(92%, 470px);
+    grid-template-columns: 1fr;
+  }
+  .account-art {
+    display: none;
+  }
+  .account-register .account-card {
+    border-radius: 20px;
+  }
+  .account-header {
+    min-height: 60px;
+  }
+  .account-stage {
+    padding-top: 16px;
+    min-height: calc(100svh - 60px);
+  }
+}

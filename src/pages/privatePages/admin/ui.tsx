@@ -1,6 +1,6 @@
+import {ArenaDialog} from "@/components/ArenaDialog"
+import { NamedActivity } from "@/components/TournamentLink"
 import {
-  useEffect,
-  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -112,6 +112,7 @@ export type Field = {
   name: string
   label: string
   type?: string
+  placeholder?: string
   options?: string[]
   value?: string | number
   min?: number
@@ -133,12 +134,8 @@ export function Dialog({
   prompt: Prompt
   close: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState("")
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
-  function submit(e: FormEvent<HTMLFormElement>) {
+function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<
       string,
@@ -156,15 +153,14 @@ export function Dialog({
     else close()
   }
   return (
-    <dialog ref={ref} onCancel={close} aria-labelledby="admin-dialog-title">
-      <form onSubmit={submit}>
-        <h2 id="admin-dialog-title">{prompt.title}</h2>
+    <ArenaDialog title={<NamedActivity text={prompt.title}/>} close={close}><form onSubmit={submit}>
         {prompt.body}
         {prompt.fields?.map((f) => (
           <label key={f.name}>
             {f.label}
             {f.options ? (
-              <select name={f.name} defaultValue={f.value}>
+              <select name={f.name} defaultValue={f.value ?? (f.placeholder ? "" : undefined)} required>
+                {f.placeholder && <option value="" disabled>{f.placeholder}</option>}
                 {f.options.map((o) => (
                   <option key={o}>{o}</option>
                 ))}
@@ -195,6 +191,7 @@ export function Dialog({
           )}
         </div>
       </form>
-    </dialog>
+    </ArenaDialog>
   )
 }
+

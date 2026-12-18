@@ -1,3 +1,5 @@
+import { GamerTag } from "@/components/GamerTag"
+import { TournamentLink } from "@/components/TournamentLink"
 import { useState } from "react"
 import { Badge, Filter, Grid, Select, Table } from "./ui"
 import { money, ranks, reportTypes, today } from "./model"
@@ -41,9 +43,9 @@ export function Payments({ s, change, ask }: Props) {
         ]}
         rows={(tab === "Pending Payouts" ? pending : s.payments).map((p) => [
           p.date,
-          p.player,
+          <GamerTag tag={p.player}/>,
           p.type,
-          p.event,
+          <TournamentLink name={p.event} />,
           money(p.amount),
           p.method,
           <Badge v={p.status} />,
@@ -59,7 +61,8 @@ export function Payments({ s, change, ask }: Props) {
                           title: a + " · " + money(p.amount),
                           body: (
                             <p>
-                              {p.player} · {p.method} · {p.event}. This updates
+                              <GamerTag tag={p.player}/> · {p.method} ·{" "}
+                              <TournamentLink name={p.event} />. This updates
                               the preview ledger.
                             </p>
                           ),
@@ -157,7 +160,8 @@ export function Reports({ s, ask, change }: Props) {
             const details = (
               <>
                 <p>
-                  {r.reporter} reported {r.target} in {r.event}.
+                  <GamerTag tag={r.reporter}/> reported <GamerTag tag={r.target}/> in{" "}
+                  <TournamentLink name={r.event} />.
                 </p>
                 <p>{r.description}</p>
                 <h3>Evidence &amp; match proof</h3>
@@ -228,8 +232,10 @@ export function Reports({ s, ask, change }: Props) {
               })
             return [
               r.id,
-              r.reporter,
-              r.target + " / " + r.event,
+              <GamerTag tag={r.reporter}/>,
+              <>
+                <GamerTag tag={r.target}/> / <TournamentLink name={r.event} />
+              </>,
               r.type,
               r.description,
               r.date,

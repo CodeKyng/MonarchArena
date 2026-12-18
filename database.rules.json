@@ -1,0 +1,101 @@
+{
+  "rules": {
+    "arenaCommunity": {
+      "series": {
+        ".read": "auth != null",
+        "$id": {
+          ".write": "auth != null && newData.exists() && newData.child('owner').val() === auth.uid && (!data.exists() || data.child('owner').val() === auth.uid) && $id === auth.uid + '_' + newData.child('source').val()",
+          ".validate": "newData.hasChildren(['owner','source','creator','title','game','bio','avatar','cover','firstDate'])",
+          "owner": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "source": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9-]{1,64}$/)"
+          },
+          "creator": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "game": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "bio": {
+            ".validate": "newData.isString() && newData.val().length <= 2000"
+          },
+          "avatar": {
+            ".validate": "newData.isString() && newData.val().length <= 240000"
+          },
+          "cover": {
+            ".validate": "newData.isString() && newData.val().length <= 240000"
+          },
+          "firstDate": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "$other": {
+            ".validate": "false"
+          }
+        }
+      },
+      "posts": {
+        "$id": {
+          ".read": "auth != null",
+          "$post": {
+            ".write": "auth != null && root.child('arenaCommunity/series').child($id).child('owner').val() === auth.uid",
+            ".validate": "newData.hasChildren(['body','time'])",
+            "body": {
+              ".validate": "newData.isString() && newData.val().length <= 4000"
+            },
+            "time": {
+              ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === now) || newData.val() === data.val())"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        }
+      },
+      "editions": {
+        "$id": {
+          ".read": "auth != null",
+          "$edition": {
+            ".write": "auth != null && root.child('arenaCommunity/series').child($id).child('owner').val() === auth.uid",
+            ".validate": "newData.hasChildren(['name','date'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "date": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        }
+      },
+      "following": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$kind": {
+            "$id": {
+              ".write": "auth != null && auth.uid === $uid && ($kind === 'series' || $kind === 'creators')",
+              ".validate": "newData.val() === true"
+            }
+          }
+        }
+      },
+      "votes": {
+        "$id": {
+          "$post": {
+            ".read": "auth != null",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('arenaCommunity/posts').child($id).child($post).exists()",
+              ".validate": "newData.val() === 1 || newData.val() === -1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

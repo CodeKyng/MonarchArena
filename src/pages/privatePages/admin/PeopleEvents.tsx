@@ -1,3 +1,6 @@
+import { GamerTag } from "@/components/GamerTag"
+import { prizePlaces, prizeFormatError } from "@/lib/prizeFormat"
+import { TournamentLink } from "@/components/TournamentLink"
 import { useState } from "react"
 import { useSearchParams } from "react-router"
 import { Badge, Filter, Grid, Select, Table, type Ask } from "./ui"
@@ -10,11 +13,12 @@ export function showTournament(t: Tournament, ask: Ask) {
       <>
         <Badge v={t.status} />
         <p>
-          {t.game} · Hosted by {t.host}
+          {t.game} · Hosted by <GamerTag tag={t.host}/>
         </p>
         <p>
           {t.players}/{t.max} players · {t.prize} prize pool
         </p>
+        {t.prizeFormat && <p>Prize format: {t.prizeFormat}</p>}
         <p>{t.date}</p>
       </>
     ),
@@ -57,10 +61,13 @@ export function Tournaments({ s, change, ask }: Props) {
                   min: 2,
                   max: s.maxPlayers,
                 },
+                { name: "prizeFormat", label: "Prize format", placeholder: "Choose who receives prizes", options: Object.keys(prizePlaces) },
                 { name: "date", label: "Start date", type: "date" },
               ],
               button: "Create tournament",
-              submit: (v) =>
+              submit: (v) => {
+                const error = prizeFormatError(v.prizeFormat, Number(v.max))
+                if (error) return error
                 change("Created " + v.name, (d) =>
                   d.tournaments.unshift({
                     id: crypto.randomUUID(),
@@ -68,13 +75,15 @@ export function Tournaments({ s, change, ask }: Props) {
                     host: "CodeKyng",
                     game: v.game,
                     prize: money(+v.prize),
+                    prizeFormat: v.prizeFormat,
                     players: 0,
                     max: +v.max,
                     date: v.date,
                     status: "Upcoming",
                     featured: false,
                   })
-                ),
+                )
+              },
             })
           }
         >
@@ -127,8 +136,8 @@ export function Tournaments({ s, change, ask }: Props) {
               (t.name + " " + t.host).toLowerCase().includes(q.toLowerCase())
           )
           .map((t) => [
-            t.name,
-            t.host,
+            <TournamentLink name={t.name} tournament={t} />,
+            <GamerTag tag={t.host}/>,
             t.game,
             t.prize,
             t.players + "/" + t.max,
@@ -253,10 +262,13 @@ export function Players({ s, change, ask }: Props) {
                     </p>
                     <h3>Match history</h3>
                     <p>
-                      {u.wins} wins · Latest result: win in {u.event}
+                      {u.wins} wins · Latest result: win in{" "}
+                      <TournamentLink name={u.event} />
                     </p>
                     <h3>Tournament history</h3>
-                    <p>{u.event}</p>
+                    <p>
+                      <TournamentLink name={u.event} />
+                    </p>
                     <h3>Payout history</h3>
                     {s.payments
                       .filter((t) => t.player === u.tag)
@@ -293,7 +305,7 @@ export function Players({ s, change, ask }: Props) {
             return [
               <span className="ad-person">
                 <i>{u.tag.slice(0, 2)}</i>
-                {u.tag}
+                <GamerTag tag={u.tag}/>
               </span>,
               u.email,
               u.rank,
@@ -385,7 +397,7 @@ export function Hosts({ s, change, ask }: Props) {
             )
             const next = h.status === "Approved" ? "Suspended" : "Approved"
             return [
-              h.name,
+              <GamerTag tag={h.name}/>,
               ts.length,
               ts.reduce((n, t) => n + t.players, 0),
               money(h.paid),
@@ -401,8 +413,17 @@ export function Hosts({ s, change, ask }: Props) {
                           <p>Earnings · {money(h.earnings)}</p>
                           <h3>Hosted tournaments</h3>
                           <p>
-                            {ts.map((t) => t.name).join(", ") ||
-                              "No tournaments yet."}
+                            {ts.length
+                              ? ts.map((t, i) => (
+                                  <span key={t.id}>
+                                    {i > 0 ? ", " : ""}
+                                    <TournamentLink
+                                      name={t.name}
+                                      tournament={t}
+                                    />
+                                  </span>
+                                ))
+                              : "No tournaments yet."}
                           </p>
                           <h3>Reports on hosted events</h3>
                           {reports.length ? (

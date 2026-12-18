@@ -1,3 +1,11 @@
+import { GamerTag } from "@/components/GamerTag"
+import { PlayerDetails, playerSummary } from "./Players"
+import { prizePlaces, prizeFormatError } from "@/lib/prizeFormat"
+import {ArenaDialog} from "@/components/ArenaDialog"
+import { TournamentLink } from "@/components/TournamentLink"
+import { useSession } from "@/lib/session"
+import { publishPage, hostedId } from "@/lib/community"
+import { Link } from "react-router"
 import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router"
 import { sendPasswordResetEmail, signOut } from "@firebase/auth"
@@ -57,7 +65,7 @@ export function WalletPage({ p, edit, notify }: Props) {
         ))}
       </Panel>
       {action && (
-        <Panel title={action}>
+        <ArenaDialog title={action} close={()=>set("")}>
           <form
             key={action}
             className="db-form"
@@ -130,7 +138,7 @@ export function WalletPage({ p, edit, notify }: Props) {
                 )}
               </>
             )}
-            <p>Demo wallet · Changes are stored on this device.</p>
+            <p>Preview wallet · No money is transferred.</p>
             <div className="db-line">
               <button className="db-gold">Confirm</button>
               <button type="button" onClick={() => set("")}>
@@ -138,7 +146,7 @@ export function WalletPage({ p, edit, notify }: Props) {
               </button>
             </div>
           </form>
-        </Panel>
+        </ArenaDialog>
       )}
       <Panel title="Transaction history">
         <Table
@@ -146,7 +154,11 @@ export function WalletPage({ p, edit, notify }: Props) {
           rows={p.tx.map((t) => [
             t.date,
             t.type,
-            t.event,
+            ["Win", "Entry Fee", "Refund"].includes(t.type) ? (
+              <TournamentLink name={t.event} />
+            ) : (
+              t.event
+            ),
             money(t.amount),
             t.status,
           ])}
@@ -159,6 +171,9 @@ export function HostPage({ p, edit, notify }: Props) {
   const [creating, setCreate] = useState(false),
     [id, setId] = useState(""),
     [winner, setWinner] = useState("")
+  const navigate = useNavigate()
+  const uid = useSession()!.uid
+  const [publishing, setPublishing] = useState(false)
   const host = p.hosted.find((h) => h.id === id)
   function update(changes: Partial<Hosted>) {
     edit({
@@ -187,14 +202,17 @@ export function HostPage({ p, edit, notify }: Props) {
         <Panel title="Create tournament">
           <form
             className="db-form"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               const d = data(e)
+              const error = prizeFormatError(d.prizeFormat, Number(d.max))
+              if (error) { notify(error); return }
               const newHost: Hosted = {
                 id: crypto.randomUUID(),
                 title: d.title.trim(),
                 game: d.game,
                 fee: +d.fee,
                 prize: +d.prize,
+                prizeFormat: d.prizeFormat,
                 max: +d.max,
                 date: d.date,
                 rules: d.rules,
@@ -205,10 +223,23 @@ export function HostPage({ p, edit, notify }: Props) {
                 winner: "",
                 paid: false,
               }
+              setPublishing(true)
+              try {
+                await publishPage(newHost, p.tag)
+              } catch (error) {
+                notify(
+                  error instanceof Error
+                    ? error.message
+                    : "Could not publish tournament."
+                )
+                return
+              } finally {
+                setPublishing(false)
+              }
               edit({ hosted: [newHost, ...p.hosted] })
               setCreate(false)
               setId(newHost.id)
-              notify("Tournament published in this preview.")
+              notify("Tournament page published.")
             }}
           >
             <label>
@@ -236,6 +267,13 @@ export function HostPage({ p, edit, notify }: Props) {
               ))}
             </div>
             <label>
+              Prize format
+              <select name="prizeFormat" defaultValue="" required>
+                <option value="" disabled>Choose who receives prizes</option>
+                {Object.keys(prizePlaces).map(format => <option key={format}>{format}</option>)}
+              </select>
+            </label>
+            <label>
               Date &amp; time
               <input type="datetime-local" name="date" required />
             </label>
@@ -243,7 +281,9 @@ export function HostPage({ p, edit, notify }: Props) {
               Rules
               <textarea name="rules" required />
             </label>
-            <button className="db-gold">Publish Tournament</button>
+            <button className="db-gold" disabled={publishing}>
+              Publish Tournament
+            </button>
           </form>
         </Panel>
       )}
@@ -251,7 +291,9 @@ export function HostPage({ p, edit, notify }: Props) {
         <Table
           heads={["Tournament", "Game", "Date", "Players", "Status", ""]}
           rows={p.hosted.map((h) => [
-            h.title,
+            <Link to={"/dashboard/community/" + hostedId(uid, h.id)}>
+              {h.title}
+            </Link>,
             h.game,
             h.date.replace("T", " "),
             h.players.length + "/" + h.max,
@@ -269,13 +311,38 @@ export function HostPage({ p, edit, notify }: Props) {
         />
       </Panel>
       {host && (
-        <Panel title={host.title}>
+        <Panel
+          title={
+            <TournamentLink name={host.title} id={hostedId(uid, host.id)} />
+          }
+        >
           <p>{host.rules}</p>
+          <button
+            disabled={publishing}
+            onClick={async () => {
+              setPublishing(true)
+              try {
+                const id = await publishPage(host, p.tag)
+                notify("Tournament page ready.")
+                navigate("/dashboard/community/" + id)
+              } catch (error) {
+                notify(
+                  error instanceof Error
+                    ? error.message
+                    : "Could not open page."
+                )
+              } finally {
+                setPublishing(false)
+              }
+            }}
+          >
+            Open or publish tournament page
+          </button>
           <h3>Approve players</h3>
           {!host.pending.length && <p>No pending entrants.</p>}
           {host.pending.map((n) => (
+            <div className="db-line" key={n}><GamerTag tag={n}/>
             <button
-              key={n}
               disabled={
                 !!host.bracket.length || host.players.length >= host.max
               }
@@ -286,8 +353,8 @@ export function HostPage({ p, edit, notify }: Props) {
                 })
               }
             >
-              Approve {n}
-            </button>
+              Approve
+            </button></div>
           ))}
           <h3>Bracket management</h3>
           <button
@@ -302,12 +369,12 @@ export function HostPage({ p, edit, notify }: Props) {
             .filter((_, i) => i % 2 === 0)
             .map((n, i) => (
               <p key={n}>
-                {n} vs {host.bracket[i * 2 + 1] || "Bye"}
+                <GamerTag tag={n}/> vs {host.bracket[i * 2 + 1] ? <GamerTag tag={host.bracket[i * 2 + 1]}/> : "Bye"}
               </p>
             ))}
           <h3>Winner &amp; payout</h3>
           {host.winner ? (
-            <p>Winner · {host.winner}</p>
+            <p>Winner · <GamerTag tag={host.winner}/></p>
           ) : (
             <div className="db-line">
               <select
@@ -343,29 +410,19 @@ export function HostPage({ p, edit, notify }: Props) {
   )
 }
 export function ProfilePage({ p, edit, notify }: Props) {
-  const [editing, set] = useState(false)
+  const uid = useSession()!.uid
+  const [editing, setEditing] = useState(false)
+  const networks = ["X", "Discord", "Instagram", "Twitch"]
   return (
     <>
-      <h1>My Profile</h1>
-      <Panel title={p.tag}>
-        <div className="db-profile">
-          <span className="db-avatar">{p.tag.slice(0, 2)}</span>
-          <div>
-            <b>Adventurer</b>
-            <p>{p.bio}</p>
-          </div>
-        </div>
-        <Stats
-          items={[
-            ["Wins", 18],
-            ["Losses", 6],
-            ["Win rate", "75%"],
-            ["Tournaments", 11 + p.joined.length],
-            ["Total winnings", "₦75,000"],
-          ]}
-        />
-      </Panel>
-      <Panel title="Player details">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1>My Profile</h1>
+        <button type="button" className="db-action" onClick={() => setEditing(true)}>Edit Profile</button>
+      </div>
+      <PlayerDetails id={uid} p={playerSummary(p)} />
+      <Link className="db-action" to="/dashboard/players">Browse players</Link>
+      {editing && (
+        <ArenaDialog title="Edit Profile" close={() => setEditing(false)}>
         <form
           className="db-form"
           onSubmit={(e) => {
@@ -381,18 +438,18 @@ export function ProfilePage({ p, edit, notify }: Props) {
               bio: String(d.get("bio")),
               role: String(d.get("role")),
               games: d.getAll("games").map(String),
-              socials: ["X", "Discord", "Instagram", "Twitch"].map((k) =>
+              socials: networks.map((k) =>
                 String(d.get(k))
               ),
             })
-            set(false)
+            setEditing(false)
             notify("Profile saved.")
           }}
         >
-          <fieldset disabled={!editing}>
+          <div className="grid gap-4">
             <label>
               Gamer tag
-              <input name="tag" defaultValue={p.tag} maxLength={32} required />
+              <input pattern={".*\\S.*"} title="Enter a gamer tag with at least one visible character" name="tag" defaultValue={p.tag} maxLength={32} required />
             </label>
             <label>
               Bio
@@ -423,7 +480,7 @@ export function ProfilePage({ p, edit, notify }: Props) {
               </select>
             </label>
             <div className="db-social">
-              {["X", "Discord", "Instagram", "Twitch"].map((n, i) => (
+              {networks.map((n, i) => (
                 <label key={n}>
                   {n}
                   <input
@@ -435,23 +492,14 @@ export function ProfilePage({ p, edit, notify }: Props) {
                 </label>
               ))}
             </div>
-          </fieldset>
-          {editing ? (
-            <button className="db-gold">Save Changes</button>
-          ) : (
-            <button
-              className="db-action"
-              type="button"
-              onClick={(e) => {
-                e.preventDefault()
-                set(true)
-              }}
-            >
-              Edit Profile
-            </button>
-          )}
+          </div>
+          <div className="db-line">
+            <button type="submit" className="db-gold">Save Changes</button>
+            <button type="button" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
         </form>
-      </Panel>
+        </ArenaDialog>
+      )}
     </>
   )
 }
@@ -562,3 +610,4 @@ export function SupportPage({ p, edit, notify }: Props) {
     </>
   )
 }
+

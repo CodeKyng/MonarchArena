@@ -23,6 +23,7 @@ export const names = [
 ]
 export const season = "Season 2 starts Friday - Double XP"
 export interface Hosted {
+  prizeFormat?: string
   id: string
   title: string
   game: string
@@ -52,6 +53,7 @@ export const initial = {
   games: ["FC 26", "Chess"],
   socials: ["", "", "", ""],
   joined: ["Crown Cup"],
+  joinTimes: {} as Record<string, number>,
   checked: [] as string[],
   balance: 45000,
   spent: 5000,

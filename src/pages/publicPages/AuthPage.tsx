@@ -1,3 +1,6 @@
+import { ArrowLeft, ArrowRight, Crown, Eye, EyeOff } from "lucide-react"
+import { Card } from "@/components/ui/card"
+import "./account.css"
 import { useSession } from "@/lib/session"
 import { useState } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router"
@@ -16,7 +19,7 @@ const errors: Record<string, string> = {
   "auth/weak-password": "Choose a stronger password and try again.",
   "auth/email-already-in-use": "Try logging in with this email instead.",
   "auth/popup-closed-by-user": "Google sign-in was closed. You can try again.",
-  "auth/popup-blocked": "Allow pop-ups for this site to continue with Google.",
+  "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site in the address bar, then click the Google button again.",
   "auth/network-request-failed": "Check your connection and try again.",
   "auth/too-many-requests": "Please wait a moment before trying again.",
 }
@@ -50,128 +53,163 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
     }
   }
 
+  function openGooglePopup() {
+    if (!auth || locked) return
+    const session = auth
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: "select_account" })
+    void run(() => signInWithPopup(session, provider))
+  }
+
   if (user) return <Navigate to={destination} replace />
-  const inputStyle =
-    "mt-2 h-11 w-full rounded-lg border border-arena-teal/40 bg-white/60 px-3 outline-arena-teal"
+  const other = signup ? "/login" : "/signup"
+  const label = signup ? "Create account" : "Log in"
+  const locked = busy || !auth || !ready
+  const switchLink = (
+    <Link className="auth-link" to={other} state={{ returnTo: destination }}>
+      {signup ? "Log in" : "Sign up"}
+    </Link>
+  )
   return (
-    <main className="grid min-h-svh bg-arena-cream text-arena-teal lg:grid-cols-2">
-      <div className="flex flex-col gap-8 p-6 md:p-10">
-        <Link to="/" className="flex w-fit items-center gap-2 font-bold">
-          <img src="/monarch-crest.png" alt="" width="36" height="36" />{" "}
-          MonarchArena
+    <main
+      className={
+        "account-page " + (signup ? "account-register" : "account-login")
+      }
+    >
+      <header className="account-header">
+        <Link className="account-brand" to="/">
+          <img src="/monarch-crest.png" width="38" height="38" alt="" />
+          Monarch<span>Arena</span>
         </Link>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 py-8">
-          {!ready ? (
-            <p role="status">Checking your session…</p>
-          ) : (
-            <>
-              <h1 className="text-center text-3xl font-bold tracking-tight">
-                {signup ? "Create your account" : "Log in to MonarchArena"}
-              </h1>
-              <form
-                className="grid gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  if (!auth || busy) return
-                  const data = new FormData(event.currentTarget)
-                  const email = String(data.get("email")).trim()
-                  const password = String(data.get("password"))
-                  if (signup && password !== data.get("confirm")) {
-                    setError("Your passwords must match.")
-                    return
-                  }
-                  const authenticate = signup
-                    ? createUserWithEmailAndPassword
-                    : signInWithEmailAndPassword
-                  void run(() => authenticate(auth!, email, password))
-                }}
-              >
-                <label>
-                  Email
-                  <input
-                    className={inputStyle}
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                  />
-                </label>
-                <label>
-                  Password
-                  <input
-                    className={inputStyle}
-                    name="password"
-                    type="password"
-                    autoComplete={signup ? "new-password" : "current-password"}
-                    minLength={signup ? 6 : undefined}
-                    required
-                  />
-                </label>
-                {signup && (
-                  <label>
-                    Confirm password
-                    <input
-                      className={inputStyle}
-                      name="confirm"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                    />
-                  </label>
-                )}
-                <Button
-                  type="submit"
-                  className="h-11 bg-arena-burgundy text-arena-cream hover:bg-arena-burgundy/90"
-                  disabled={busy || !auth}
-                >
-                  {signup ? "Create account" : "Log in"}
-                </Button>
-              </form>
-              <div className="flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-arena-teal/25 after:h-px after:flex-1 after:bg-arena-teal/25">
-                or
-              </div>
-              <Button
-                variant="outline"
-                className="h-11 bg-white text-arena-teal dark:bg-white dark:hover:bg-arena-peach"
-                disabled={busy || !auth}
-                onClick={() =>
-                  auth &&
-                  run(() => signInWithPopup(auth!, new GoogleAuthProvider()))
-                }
-              >
-                Continue with Google
-              </Button>
-              <p className="text-center text-sm">
-                {signup ? "Already have an account?" : "New to MonarchArena?"}{" "}
-                <Link
-                  className="font-semibold underline"
-                  to={signup ? "/login" : "/signup"}
-                  state={{ returnTo: destination }}
-                >
-                  {signup ? "Log in" : "Sign up"}
-                </Link>
+        <Link to="/" className="auth-link">
+          <ArrowLeft size={15} /> Back to arena
+        </Link>
+      </header>
+      <div className="account-stage">
+        {signup && (
+          <aside className="account-art">
+            <img src="/monarch-crest.png" alt="" />
+            <div>
+              <Crown size={22} />
+              <h2>Your place in the arena.</h2>
+              <p>
+                Follow tournament series, compete in matches, or host a bracket
+                of your own.
               </p>
-            </>
-          )}
+            </div>
+          </aside>
+        )}
+        <Card className="account-card">
+          <header>
+            {!signup && (
+              <img className="login-crest" src="/monarch-crest.png" alt="" />
+            )}
+            <h1>{signup ? "Create your account" : "Welcome back"}</h1>
+            <p>
+              {signup
+                ? "Join MonarchArena with Google or your email."
+                : "Log in to your MonarchArena account."}
+            </p>
+          </header>
+          <Button
+            className="account-google"
+            variant="outline"
+            disabled={locked}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={openGooglePopup}
+          >
+            <img src="/google-g.svg" alt="" width="18" height="18" />
+            {signup ? "Sign up with Google" : "Sign in with Google"}
+          </Button>
+          <div className="account-divider">or use email</div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (locked || !auth) return
+              const fields = new FormData(e.currentTarget)
+              const password = String(fields.get("password"))
+              if (signup && password !== fields.get("confirm")) {
+                setError("Your passwords must match.")
+                return
+              }
+              const submit = signup
+                ? createUserWithEmailAndPassword
+                : signInWithEmailAndPassword
+              void run(() =>
+                submit(auth!, String(fields.get("email")).trim(), password)
+              )
+            }}
+          >
+            <label>
+              Email address
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                required
+              />
+            </label>
+            <PasswordField signup={signup} />
+            {signup && <PasswordField signup confirm />}
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
+            <Button className="account-submit" type="submit" disabled={locked}>
+              {busy ? "Please wait…" : label}
+              <ArrowRight size={16} />
+            </Button>
+          </form>
+          {!ready && <p role="status">Checking your session…</p>}
           {!auth && (
-            <p role="status" className="text-center text-sm">
-              Account access will be available once Firebase is connected.
+            <p className="account-status" role="status">
+              Account access is awaiting Firebase setup.
             </p>
           )}
-          {error && (
-            <p role="alert" className="text-sm text-arena-burgundy">
-              {error}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="relative hidden bg-arena-teal lg:block">
-        <img
-          src="https://images.unsplash.com/photo-1611996575749-79a3a250f948?auto=format&fit=crop&w=1400&q=85"
-          alt=""
-          className="absolute inset-0 size-full object-cover"
-        />
+          <footer>
+            {signup ? "Already have an account?" : "New to MonarchArena?"}{" "}
+            {switchLink}
+          </footer>
+        </Card>
       </div>
     </main>
   )
 }
+
+function PasswordField({
+  signup,
+  confirm = false,
+}: {
+  signup: boolean
+  confirm?: boolean
+}) {
+  const [visible, show] = useState(false)
+  const label = confirm ? "Confirm password" : "Password"
+  return (
+    <div className="account-field">
+      <label htmlFor={confirm ? "confirm" : "password"}>{label}</label>
+      <div className="account-secret">
+        <input
+          id={confirm ? "confirm" : "password"}
+          name={confirm ? "confirm" : "password"}
+          type={visible ? "text" : "password"}
+          autoComplete={signup ? "new-password" : "current-password"}
+          minLength={signup ? 6 : undefined}
+          required
+        />
+        <button
+          type="button"
+          aria-label={(visible ? "Hide " : "Show ") + label.toLowerCase()}
+          aria-pressed={visible}
+          onClick={() => show(!visible)}
+        >
+          {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      </div>
+    </div>
+  )
+}
+

@@ -9,6 +9,8 @@ export const reportTypes = [
   "Harassment",
 ]
 export interface Tournament {
+  prizeFormat?: string
+  seriesId?: string
   id: string
   name: string
   host: string
@@ -164,3 +166,4 @@ export function seed() {
 export type Store = ReturnType<typeof seed>
 export type Change = (message: string, apply: (draft: Store) => void) => void
 export const today = () => date()
+

@@ -1,3 +1,11 @@
+import { GamerTag } from "@/components/GamerTag"
+import { JoinNotifications, useJoinActivity } from "./Social"
+import { ProfileByTag, OtherProfile, Players, playerSummary } from "./Players"
+import {Popover,PopoverContent,PopoverTrigger,PopoverTitle} from "@/components/ui/popover"
+import { TournamentLink } from "@/components/TournamentLink"
+import { runTransaction } from "@firebase/firestore"
+import { database, documentAt, useDocument } from "@/lib/firestore"
+import { Directory, TournamentPage } from "./Community"
 import { useEffect, useState, type ReactNode } from "react"
 import {
   Link,
@@ -55,7 +63,7 @@ export function Panel({
   title,
   children,
 }: {
-  title: string
+  title: ReactNode
   children: ReactNode
 }) {
   return (
@@ -133,32 +141,64 @@ export default function Dashboard() {
 }
 function Workspace({ uid }: { uid: string }) {
   const key = "monarch.dashboard.v1." + uid
-  const [p, setP] = useState<Player>(() => {
+  const [legacy] = useState<Player>(() => {
     try {
       return { ...initial, ...JSON.parse(localStorage.getItem(key) || "{}") }
     } catch {
       return initial
     }
   })
+  const activity = useJoinActivity()
+  const seenKey = "monarch.activity.seen." + uid
+  const [seen, setSeen] = useState(() => Number(localStorage.getItem(seenKey)) || 0)
+  const newest = activity.entries[0]?.time ?? 0
+  const hasNews = newest > seen
+  const path = "arenaPlayerWorkspaces/" + uid
+  const remote = useDocument<Partial<Player>>(path)
+  const p = { ...initial, ...(remote.value ?? legacy) }
   const [message, notify] = useState(""),
-    [bell, setBell] = useState(false),
+
     [q, setQ] = useState("")
   const nav = useNavigate(),
     loc = useLocation()
+  useEffect(() => {
+    if (!database) return
+    const profile = documentAt("arenaPlayerProfiles/" + uid)
+    void runTransaction(database, async tx => {
+      const existing = await tx.get(profile)
+      if (existing.data()?.activity) return
+      const workspace = await tx.get(documentAt(path))
+      tx.set(profile, playerSummary({ ...initial, ...(workspace.data() ?? legacy) }))
+    }).catch(() => notify("Player profile could not be shared."))
+  }, [uid, path, legacy])
   const edit: Edit = (changes) => {
-    const next = { ...p, ...changes }
-    setP(next)
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-    } catch {
-      notify("Browser storage is unavailable. Changes last for this session.")
-    }
+    if (!database || remote.loading || remote.error) return
+    const ref = documentAt(path)
+    void runTransaction(database, async (tx) => {
+      const snapshot = await tx.get(ref)
+      const latest = { ...initial, ...(snapshot.data() ?? legacy) }
+      for (const field of Object.keys(changes) as (keyof Player)[]) {
+        if (JSON.stringify(latest[field]) !== JSON.stringify(p[field]))
+          throw Error("This record changed elsewhere. Review it and retry.")
+      }
+      const summary = playerSummary({ ...latest, ...changes })
+      if (JSON.stringify(summary) !== JSON.stringify(playerSummary(latest))) {
+        tx.set(documentAt("arenaPlayerProfiles/" + uid), summary)
+      }
+      tx.set(ref, snapshot.exists() ? changes : { ...legacy, ...changes }, {
+        merge: true,
+      })
+    }).catch((err) => notify("Could not save: " + err.message))
   }
   useEffect(() => {
     if (!message) return
     const timer = setTimeout(() => notify(""), 5000)
     return () => clearTimeout(timer)
   }, [message])
+  if (remote.loading || remote.error)
+    return (
+      <main role="status">{remote.error || "Loading your workspace…"}</main>
+    )
   const props = { p, edit, notify }
   return (
     <div className="db">
@@ -199,17 +239,10 @@ function Workspace({ uid }: { uid: string }) {
               onChange={(e) => setQ(e.target.value)}
             />
           </form>
-          <button
-            aria-label="Notifications"
-            aria-expanded={bell}
-            onClick={() => {
-              setBell(!bell)
-              edit({ notices: false })
-            }}
-          >
-            <Bell />
-            {p.notices && <i />}
-          </button>
+          <Popover onOpenChange={open=>{if (open) { if (p.notices) edit({notices:false}); if (hasNews) { localStorage.setItem(seenKey, String(newest)); setSeen(newest) } }}}>
+  <PopoverTrigger aria-label={p.notices || hasNews ? "Notifications, unread updates" : "Notifications"}><Bell/>{(p.notices || hasNews)&&<i/>}</PopoverTrigger>
+  <PopoverContent align="end" className="border border-[#594566] bg-[#211829] p-4 text-stone-100"><PopoverTitle>Announcements</PopoverTitle><p>{season}</p><JoinNotifications {...activity}/></PopoverContent>
+</Popover>
           <Link
             to="/dashboard/profile"
             className="db-avatar"
@@ -217,12 +250,6 @@ function Workspace({ uid }: { uid: string }) {
           >
             {p.tag.slice(0, 2)}
           </Link>
-          {bell && (
-            <div className="db-pop">
-              <strong>Announcements</strong>
-              <p>{season}</p>
-            </div>
-          )}
         </header>
         <div className="db-content" key={loc.pathname}>
           <div className="db-crumb">
@@ -242,7 +269,15 @@ function Workspace({ uid }: { uid: string }) {
             <Route path="matches" element={<Matches {...props} />} />
             <Route path="leaderboard" element={<Ranking />} />
             <Route path="wallet" element={<WalletPage {...props} />} />
+            <Route path="community" element={<Directory />} />
+            <Route
+              path="community/:seriesId"
+              element={<TournamentPage hosted={p.hosted} creator={p.tag} />}
+            />
             <Route path="host" element={<HostPage {...props} />} />
+            <Route path="players" element={<Players />} />
+            <Route path="gamer/:tag" element={<ProfileByTag/>}/>
+            <Route path="players/:id" element={<OtherProfile />} />
             <Route path="profile" element={<ProfilePage {...props} />} />
             <Route path="support" element={<SupportPage {...props} />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
@@ -251,7 +286,14 @@ function Workspace({ uid }: { uid: string }) {
       </main>
       {message && (
         <div className="db-toast" role="status">
-          {message}
+          {message.startsWith("Registered for ") ? (
+            <>
+              Registered for{" "}
+              <TournamentLink name={message.slice("Registered for ".length)} />
+            </>
+          ) : (
+            message
+          )}
           <button aria-label="Dismiss" onClick={() => notify("")}>
             <X size={14} />
           </button>
@@ -292,7 +334,7 @@ function Overview(props: Props) {
           <h1>
             Welcome back,
             <br />
-            {p.tag} 👑
+            <Link to="/dashboard/profile">{p.tag}</Link> 👑
           </h1>
           <Experience />
         </div>
@@ -300,8 +342,10 @@ function Overview(props: Props) {
       </div>
       <div className="db-overstats">
         <div className="db-next">
-          <small>Next match · Crown Cup</small>
-          <h3>FC 26 vs. LunaByte</h3>
+          <small>
+            Next match · <TournamentLink name="Crown Cup" />
+          </small>
+          <h3>FC 26 vs. <GamerTag tag="LunaByte"/></h3>
           <p>Today · 18:00 WAT</p>
           <Checkin {...props} title="Crown Cup" />
         </div>
@@ -349,7 +393,9 @@ function EventCard({
       </div>
       <section>
         <small>{e.game}</small>
-        <h3>{e.title}</h3>
+        <h3>
+          <TournamentLink name={e.title} />
+        </h3>
         <b>{e.prize} prize pool</b>
         <p>
           {e.fee ? money(e.fee) : "Free"} entry ·{" "}
@@ -363,7 +409,7 @@ function EventCard({
         ) : status === "Past" ? (
           <details>
             <summary>View result</summary>
-            <p>Champion · RookNine</p>
+            <p>Champion · <GamerTag tag="RookNine"/></p>
           </details>
         ) : (
           <button
@@ -375,6 +421,7 @@ function EventCard({
               }
               edit({
                 joined: [...p.joined, e.title],
+                joinTimes: {...p.joinTimes, [e.title]: Date.now()},
                 balance: p.balance - e.fee,
                 spent: p.spent + e.fee,
                 tx: e.fee
@@ -417,7 +464,12 @@ function Browse(props: Props) {
   )
   return (
     <>
-      <h1>Browse Tournaments</h1>
+      <div className="db-heading">
+        <h1>Browse Tournaments</h1>
+        <Link to="/dashboard/community">
+          Tournament pages &amp; following →
+        </Link>
+      </div>
       <Tabs
         items={["All", "Live Now", "Upcoming", "Past", "Free", "Paid", "Web3"]}
         value={filter}
@@ -462,7 +514,13 @@ function Matches(props: Props) {
         onChange={set}
       />
       {tab === "Bracket" ? (
-        <Panel title="Crown Cup bracket">
+        <Panel
+          title={
+            <>
+              <TournamentLink name="Crown Cup" /> bracket
+            </>
+          }
+        >
           <div className="db-bracket">
             {[
               [
@@ -482,7 +540,7 @@ function Matches(props: Props) {
               <div key={r}>
                 <b>{r}</b>
                 {slots.map((s) => (
-                  <p key={s}>{s}</p>
+                  <p key={s}>{r === "Round 1" ? <><GamerTag tag={s.split(" vs ")[0]}/> vs <GamerTag tag={s.split(" vs ")[1]}/></> : s}</p>
                 ))}
               </div>
             ))}
@@ -514,9 +572,9 @@ function Matches(props: Props) {
                       .map((e) => [
                         e.game,
                         e.title === "Crown Cup"
-                          ? "LunaByte"
+                          ? <GamerTag tag="LunaByte"/>
                           : "Awaiting pairing",
-                        e.title,
+                        <TournamentLink name={e.title} />,
                         e.time + " WAT",
                         "Pending",
                         "—",
@@ -525,8 +583,8 @@ function Matches(props: Props) {
                   : [
                       [
                         "FC 26",
-                        "ArcScout",
-                        "Royal Invitational",
+                        <GamerTag tag="ArcScout"/>,
+                        <TournamentLink name="Royal Invitational" />,
                         "Dec 14 · 16:00",
                         "Win",
                         "3–1",
@@ -534,8 +592,8 @@ function Matches(props: Props) {
                       ],
                       [
                         "Chess",
-                        "RookNine",
-                        "Rapid Open",
+                        <GamerTag tag="RookNine"/>,
+                        <TournamentLink name="Rapid Open" />,
                         "Dec 12 · 17:00",
                         "Loss",
                         "0–1",
@@ -606,7 +664,7 @@ function Ranking() {
             i + 1,
             <span className="db-inline">
               <i className="db-avatar">{n.slice(0, 2)}</i>
-              {n}
+              <GamerTag tag={n}/>
             </span>,
             Math.floor(points / 100),
             points,
@@ -617,5 +675,4 @@ function Ranking() {
     </>
   )
 }
-
 

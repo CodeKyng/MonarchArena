@@ -15,6 +15,7 @@
     "@base-ui/react": "^1.9.0",
     "@firebase/app": "^0.16.2",
     "@firebase/auth": "^1.13.6",
+    "@firebase/firestore": "^4.17.2",
     "@fontsource-variable/geist": "^5.3.1",
     "@tailwindcss/vite": "^4",
     "class-variance-authority": "^0.7.1",
