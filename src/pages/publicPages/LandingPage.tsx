@@ -1,3 +1,6 @@
+import { standingsFor, usePlatformInfo } from "@/lib/standings"
+import { useTournamentCatalog } from "@/lib/tournament-catalog"
+import { launchGame } from "@/lib/game-formats"
 import { GamerTag } from "@/components/GamerTag"
 import {ArenaDialog} from "@/components/ArenaDialog"
 import { TournamentLink } from "@/components/TournamentLink"
@@ -10,10 +13,6 @@ import {
   ArrowRight,
   Crown,
   Trophy,
-  Swords,
-  Radar,
-  FlaskConical,
-  Compass,
   ShieldCheck,
   Wallet,
   Landmark,
@@ -32,62 +31,25 @@ import {
 import { Card } from "@/components/ui/card"
 import "./kingdom.css"
 
-import { events, sampleId } from "@/lib/tournaments"
-const leaders = [
-  ["CrownShift", 18, 4820, "₦120,000"],
-  ["LunaByte", 16, 4510, "₦95,000"],
-  ["RookNine", 14, 4080, "₦80,000"],
-  ["EmberFox", 12, 3720, "₦65,000"],
-  ["Knightfall", 10, 3460, "₦50,000"],
-  ["PixelPilot", 9, 3120, "₦40,000"],
-  ["NovaRush", 8, 2960, "₦35,000"],
-  ["ArcScout", 7, 2700, "₦25,000"],
-]
+import { gameLibrary } from "@/lib/tournaments"
 const nav = [
   ["Tournaments", "#tournaments"],
   ["Rankings", "#rankings"],
   ["Leaderboard", "#leaderboard"],
   ["Host", "#host"],
 ]
-const roles = [
-  {
-    name: "Combatant",
-    icon: Swords,
-    copy: "Compete in matches and bring titles home.",
-  },
-  {
-    name: "Hunter",
-    icon: Radar,
-    copy: "Scout talent and spot early opportunities.",
-  },
-  {
-    name: "Alchemist",
-    icon: FlaskConical,
-    copy: "Build tools and develop new ways to play.",
-  },
-  {
-    name: "Explorer",
-    icon: Compass,
-    copy: "Discover new games for the guild.",
-  },
-  {
-    name: "Escort",
-    icon: ShieldCheck,
-    copy: "Guide newcomers through their first event.",
-  },
-]
 const faq = [
   [
     "How do I join?",
-    "Choose a tournament and select Register to review its entry details. Create an account to join MonarchArena.",
+    "Choose a tournament and open its page and request to join. The tournament creator reviews your entry.",
   ],
   [
     "Do I need a wallet?",
-    "Only events marked Web3 require a compatible wallet. You can explore the arena and create an account with email or Google.",
+    "You can join free tournaments with your MonarchArena account.",
   ],
   [
     "How do I get paid?",
-    "Check the event’s prize terms for the payout method and timing. The organizer verifies results before releasing prizes.",
+    "Organizers publish prize terms and winners. In-app payments are currently unavailable.",
   ],
   [
     "Can I host my own tournament?",
@@ -95,7 +57,7 @@ const faq = [
   ],
   [
     "What games are supported?",
-    "The arena lineup features FC 26, Call of Duty, PUBG Mobile, Free Fire, Fortnite and Chess.",
+    "The arena lineup features CODM, PUBG and Free Fire.",
   ],
 ]
 function Brand() {
@@ -127,7 +89,7 @@ export default function LandingPage() {
   const featured =
     useDocument<{
       events: { id: string; name: string; game: string; prize: string }[]
-    }>("arenaPublic/featured").value?.events ?? []
+    }>("arenaPublic/featured").value?.events.filter(e => launchGame(e.game)) ?? []
   const [filter, setFilter] = useState("All")
   const [allRanks, setAllRanks] = useState(false)
   const [mobile, setMobile] = useState(false)
@@ -143,26 +105,19 @@ export default function LandingPage() {
         {name} ↗
       </a>
     ) : (
-      <button
-        key={name}
-        onClick={() =>
-          setDetail({
-            title: name,
-            body: "The official MonarchArena community link will appear here when it is published.",
-          })
-        }
-      >
-        {name} ↗
-      </button>
+null
     )
   }
-  const visible = events.filter(
+  const { tournaments, loading, error } = useTournamentCatalog()
+  const platform = usePlatformInfo()
+  const leaders = standingsFor(tournaments.filter(e=>!platform?.seasonStart || e.firstDate >= platform.seasonStart))
+  const live = tournaments.find(e => e.status === "Live Now")
+  const visible = tournaments.filter(e => e.status !== "Past").filter(
     (e) =>
       (!selectedGame || selectedGame === e.game) &&
       (filter === "All" ||
         (filter === "Free" && e.fee === 0) ||
-        (filter === "Paid" && e.fee > 0) ||
-        (filter === "Web3" && e.web3))
+        (filter === "Paid" && e.fee > 0))
   )
   return (
     <div className="kingdom">
@@ -232,22 +187,21 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
-        <div className="live-strip">
+        {live && <div className="live-strip">
           <div className="realm-wrap">
             <Radio /> <strong>LIVE NOW:</strong>{" "}
-            <TournamentLink name="Crown Cup">FC 26 Tournament</TournamentLink> -
-            ₦50,000 Prize Pool - 12 slots left{" "}
+            <TournamentLink id={live.id} name={live.title}/> · {live.prize} prize pool · {Math.max(0,live.max-live.filled)} slots left{" "}
             <a href="#tournaments" aria-label="See tournament listings">
               <ArrowRight />
             </a>
           </div>
         </div>
-        <div className="realm-wrap">
+        }<div className="realm-wrap">
           <Section id="tournaments" title="Live now / Upcoming tournaments">
             <div className="toolbar">
-              <p>Preview events · All times WAT</p>
+              <p>All times WAT</p>
               <div className="filters" aria-label="Entry filters">
-                {["All", "Free", "Paid", "Web3"].map((f) => (
+                {["All", "Free", "Paid"].map((f) => (
                   <button
                     key={f}
                     aria-pressed={filter === f}
@@ -280,22 +234,19 @@ export default function LandingPage() {
               </aside>
             )}
             <div className="event-grid">
+              {!visible.length && <p role="status">{error || (loading ? "Loading tournaments…" : "No matching tournaments yet.")}</p>}
               {visible.map((e) => (
-                <Card key={e.game} className="event">
+                <Card key={e.id} className="event">
                   <div className="cover">
                     <img loading="lazy" src={e.image} alt="" />
                     <span>
-                      {e.game === "FC 26"
-                        ? "● Live"
-                        : e.web3
-                          ? "Web3"
-                          : "Upcoming"}
+                      {e.status}
                     </span>
                   </div>
                   <div className="event-info">
-                    <small>{e.game}</small>
+                    <small>{e.game} · {e.format}</small>
                     <h3>
-                      <Link to={"/dashboard/community/" + sampleId(e.title)}>
+                      <Link to={"/dashboard/community/" + e.id}>
                         {e.title}
                       </Link>
                     </h3>
@@ -314,40 +265,16 @@ export default function LandingPage() {
                     />
                     <p>
                       <Clock />
-                      {e.time} WAT
+                      {e.time}
                     </p>
                     <div className="event-foot">
                       <strong>
                         {e.fee ? "₦" + e.fee.toLocaleString("en-NG") : "Free"}{" "}
                         entry
                       </strong>
-                      <button
-                        onClick={() =>
-                          setDetail({
-                            title: (
-                              <>
-                                {e.game} · <TournamentLink name={e.title} />
-                              </>
-                            ),
-                            body: (
-                              <>
-                                <p>
-                                  {e.time} WAT · {e.prize} prize pool
-                                </p>
-                                <p>
-                                  This preview event is not accepting entries
-                                  yet.
-                                </p>
-                                <Link className="gold-btn" to="/signup">
-                                  Join MonarchArena
-                                </Link>
-                              </>
-                            ),
-                          })
-                        }
-                      >
-                        Register <ArrowRight />
-                      </button>
+                      <Link to={"/dashboard/community/" + e.id}>
+                        View tournament <ArrowRight />
+                      </Link>
                     </div>
                   </div>
                 </Card>
@@ -364,13 +291,13 @@ export default function LandingPage() {
                 ],
                 [
                   Wallet,
-                  "Register / Connect Wallet",
-                  "Enter with your account or connect a wallet for Web3 events.",
+                  "Request to join",
+                  "Sign in and send a join request to the organizer.",
                 ],
                 [
                   Trophy,
                   "Play, Win, Get Paid",
-                  "Play your rounds and claim your verified prize.",
+                  "Play your rounds and follow the results.",
                 ],
               ].map(([Icon, title, copy], i) => {
                 const Symbol = Icon as typeof Flag
@@ -393,7 +320,7 @@ export default function LandingPage() {
           </Section>
           <Section id="games" title="Games we host">
             <div className="game-strip">
-              {events.map((e) => (
+              {gameLibrary.map((e) => (
                 <a
                   key={e.game}
                   href="#tournaments"
@@ -488,20 +415,9 @@ export default function LandingPage() {
               ))}
             </div>
           </Section>
-          <Section id="guild" title="Find your guild role">
-            <div className="role-grid">
-              {roles.map(({ name, icon: Icon, copy }) => (
-                <article key={name} className="panel">
-                  <Icon />
-                  <h3>{name}</h3>
-                  <p>{copy}</p>
-                </article>
-              ))}
-            </div>
-          </Section>
           <Section id="leaderboard" title="Season leaderboard">
             <div className="toolbar">
-              <p>Top Monarchs this season · Sample standings</p>
+              <p>{leaders.length ? "Top Monarchs this season" : "No completed tournament results this season."}</p>
               <button
                 className="line-btn"
                 aria-expanded={allRanks}
@@ -525,13 +441,13 @@ export default function LandingPage() {
                 <tbody>
                   {leaders
                     .slice(0, allRanks ? leaders.length : 5)
-                    .map(([name, wins, points, prize], i) => (
+                    .map(({name, wins, points, winnings}, i) => (
                       <tr key={name}>
                         <td>{i + 1}</td>
                         <td><GamerTag tag={String(name)}/></td>
                         <td>{wins}</td>
                         <td>{points.toLocaleString()}</td>
-                        <td>{prize}</td>
+                        <td>₦{winnings.toLocaleString()}</td>
                       </tr>
                     ))}
                 </tbody>
@@ -540,13 +456,13 @@ export default function LandingPage() {
           </Section>
           <section className="host-banner realm-section" id="host">
             <small>For organizers</small>
-            <h2>Host in 5 Minutes</h2>
+            <h2>Host a tournament</h2>
             <div className="features">
               {[
                 [Network, "Create bracket"],
                 [Users, "Collect entries"],
-                [Wallet, "Auto payouts"],
-                [ShieldCheck, "Anti-cheat / Verification"],
+                [Wallet, "Prize formats"],
+                [ShieldCheck, "Creator approval"],
               ].map(([Icon, name]) => {
                 const Symbol = Icon as typeof Network
                 return (
@@ -563,9 +479,7 @@ export default function LandingPage() {
           </section>
           <Section id="prizes" title="Prizes & payouts">
             <p>
-              See the prize pool before you enter. Once results are verified,
-              winners receive payouts by bank transfer or wallet. Transfer times
-              depend on the payment network.
+              See the prize pool before you enter. Organizers record results and prize allocations. In-app transfers are currently unavailable.
             </p>
             <div className="features">
               <span>
@@ -584,37 +498,11 @@ export default function LandingPage() {
           </Section>
           <Section id="community" title="Inside the community">
             <div className="toolbar">
-              <p>Illustrative player and host testimonials</p>
+              <p><Link to="/dashboard/community">Explore tournament communities</Link></p>
               <div className="social">
                 {social("Discord")}
                 {social("X")}
               </div>
-            </div>
-            <div className="quote-grid">
-              {[
-                [
-                  "Luna",
-                  "FC player",
-                  "I check the entry fee and kickoff time before I pick my cup.",
-                ],
-                [
-                  "Rook",
-                  "Chess player",
-                  "I want to see the tiebreak rules before my first move.",
-                ],
-                [
-                  "Nova",
-                  "Tournament host",
-                  "One bracket link keeps every captain on the same page.",
-                ],
-              ].map(([name, role, quote]) => (
-                <figure className="panel" key={name}>
-                  <blockquote>“{quote}”</blockquote>
-                  <figcaption>
-                    <GamerTag tag={String(name)}/> <small>{role}</small>
-                  </figcaption>
-                </figure>
-              ))}
             </div>
           </Section>
           <Section id="faq" title="Frequently asked questions">

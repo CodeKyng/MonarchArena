@@ -1,3 +1,4 @@
+import { launchGames } from "@/lib/game-formats"
 import { GamerTag } from "@/components/GamerTag"
 import { TournamentLink } from "@/components/TournamentLink"
 import { useState } from "react"
@@ -6,13 +7,12 @@ import { money, ranks, reportTypes, today } from "./model"
 import type { Props } from "./admin-page-types"
 export function feeTotal(s: Props["s"]) {
   return (
-    2450000 +
     s.payments
-      .filter((p) => p.type === "Withdrawal" && p.status === "Paid")
+      .filter((p) => p.type === "Win" && p.status === "Paid")
       .reduce((n, p) => n + p.amount, 0)
   )
 }
-export function Payments({ s, change, ask }: Props) {
+export function Payments({ s, change }: Props) {
   const [tab, set] = useState("Pending Payouts"),
     pending = s.payments.filter((p) => p.status === "Pending")
   return (
@@ -21,7 +21,7 @@ export function Payments({ s, change, ask }: Props) {
       <Grid
         items={[
           ["Pending payouts", money(pending.reduce((n, p) => n + p.amount, 0))],
-          ["Revenue · Entry fees", money(890000)],
+          ["Revenue · Entry fees", money(s.payments.filter(p=>p.type==="Entry Fee" && p.status==="Paid").reduce((sum,p)=>sum+Math.abs(p.amount),0))],
           ["Total paid out", money(feeTotal(s))],
         ]}
       />
@@ -52,35 +52,7 @@ export function Payments({ s, change, ask }: Props) {
           ...(tab === "Pending Payouts"
             ? [
                 <div className="ad-actions">
-                  {["Approve Payout", "Reject"].map((a) => (
-                    <button
-                      key={a}
-                      className={a === "Reject" ? "danger" : "approve"}
-                      onClick={() =>
-                        ask({
-                          title: a + " · " + money(p.amount),
-                          body: (
-                            <p>
-                              <GamerTag tag={p.player}/> · {p.method} ·{" "}
-                              <TournamentLink name={p.event} />. This updates
-                              the preview ledger.
-                            </p>
-                          ),
-                          button: a,
-                          danger: a === "Reject",
-                          submit: () =>
-                            change(a + " · " + p.player, (d) => {
-                              const row = d.payments.find((x) => x.id === p.id)!
-                              if (row.status === "Pending")
-                                row.status =
-                                  a === "Reject" ? "Rejected" : "Paid"
-                            }),
-                        })
-                      }
-                    >
-                      {a}
-                    </button>
-                  ))}
+                  <span>Transfers unavailable</span>
                 </div>,
               ]
             : []),
@@ -129,7 +101,7 @@ export function Reports({ s, ask, change }: Props) {
             "Resolved today",
             s.reports.filter((r) => r.resolved === today()).length,
           ],
-          ["Avg resolve time", "4h"],
+
         ]}
       />
       <Filter options={["Open", "Resolved", "All"]} value={tab} set={set} />
@@ -166,8 +138,7 @@ export function Reports({ s, ask, change }: Props) {
                 <p>{r.description}</p>
                 <h3>Evidence &amp; match proof</h3>
                 <p>
-                  No screenshots or chat transcript attached to this sample
-                  report.
+                  No attachments were submitted.
                 </p>
                 {r.outcome && <p>Resolution · {r.outcome}</p>}
               </>
@@ -217,17 +188,7 @@ export function Reports({ s, ask, change }: Props) {
                         d.users.find((u) => u.tag === r.target)!,
                         { status: "Banned", reason: v.reason }
                       )
-                    if (action === "Refund Entry")
-                      d.payments.unshift({
-                        id: crypto.randomUUID(),
-                        player: r.reporter,
-                        event: r.event,
-                        amount: +v.amount,
-                        date: today(),
-                        status: "Paid",
-                        type: "Refund",
-                        method: "Bank",
-                      })
+
                   }),
               })
             return [
@@ -253,13 +214,12 @@ export function Reports({ s, ask, change }: Props) {
                           <>
                             {details}
                             <div className="ad-actions">
-                              {[
+                              {(r.type === "Support ticket" ? ["Resolve ticket"] : [
                                 "Declare Winner",
                                 "Order Rematch",
-                                "Refund Entry",
                                 "Ban Player",
                                 "Dismiss Report",
-                              ].map((a) => (
+                              ]).map((a) => (
                                 <button
                                   type="button"
                                   key={a}
@@ -285,55 +245,6 @@ export function Reports({ s, ask, change }: Props) {
   )
 }
 export function Settings({ s, ask, change }: Props) {
-  function list(which: "games" | "roles") {
-    const label = which === "games" ? "game" : "role"
-    return (
-      <div>
-        <h3>{which === "games" ? "Games" : "Guild roles"}</h3>
-        <div className="ad-actions">
-          {s[which].map((v) => (
-            <button
-              aria-label={"Remove " + v}
-              key={v}
-              disabled={s[which].length === 1}
-              onClick={() =>
-                ask({
-                  title: "Remove " + v + "?",
-                  submit: () =>
-                    change("Removed " + v, (d) => {
-                      d[which] = d[which].filter((x) => x !== v)
-                    }),
-                })
-              }
-            >
-              {v} ×
-            </button>
-          ))}
-          <button
-            onClick={() =>
-              ask({
-                title: "Add " + label,
-                fields: [{ name: "name", label: "Name" }],
-                submit: (v) => {
-                  if (
-                    s[which].some(
-                      (x) => x.toLowerCase() === v.name.toLowerCase()
-                    )
-                  )
-                    return "Already listed."
-                  change("Added " + v.name, (d) => {
-                    d[which].push(v.name)
-                  })
-                },
-              })
-            }
-          >
-            + Add {label}
-          </button>
-        </div>
-      </div>
-    )
-  }
   return (
     <>
       <h1>Settings &amp; Announcements</h1>
@@ -393,7 +304,7 @@ export function Settings({ s, ask, change }: Props) {
       </section>
       <section>
         <h2>Platform settings</h2>
-        {list("games")}
+        <p>Launch games · {launchGames.join(", ")}</p>
         <form
           className="ad-tools"
           onSubmit={(e) => {
@@ -428,7 +339,7 @@ export function Settings({ s, ask, change }: Props) {
         </form>
       </section>
       <section>
-        <h2>Ranks &amp; roles</h2>
+        <h2>Ranks</h2>
         <form
           className="ad-tools"
           onSubmit={(e) => {
@@ -458,94 +369,10 @@ export function Settings({ s, ask, change }: Props) {
           ))}
           <button>Save thresholds</button>
         </form>
-        {list("roles")}
       </section>
       <section>
-        <h2>Admin accounts</h2>
-        <button
-          onClick={() =>
-            ask({
-              title: "Add admin",
-              fields: [
-                { name: "name", label: "Name" },
-                { name: "email", label: "Email", type: "email" },
-                {
-                  name: "role",
-                  label: "Role",
-                  options: ["Moderator", "Super Admin"],
-                },
-              ],
-              submit: (v) => {
-                if (
-                  s.admins.some(
-                    (a) => a.email.toLowerCase() === v.email.toLowerCase()
-                  )
-                )
-                  return "This email is already listed."
-                change("Added admin " + v.name, (d) =>
-                  d.admins.push({
-                    id: crypto.randomUUID(),
-                    name: v.name,
-                    email: v.email,
-                    role: v.role,
-                  })
-                )
-              },
-            })
-          }
-        >
-          Add Admin
-        </button>
-        <Table
-          heads={["Name", "Email", "Role", "Actions"]}
-          rows={s.admins.map((a) => [
-            a.name,
-            a.email,
-            a.role,
-            a.id === "self" ? (
-              "Current account"
-            ) : (
-              <div className="ad-actions">
-                <button
-                  onClick={() =>
-                    ask({
-                      title: "Change role · " + a.name,
-                      fields: [
-                        {
-                          name: "role",
-                          label: "Role",
-                          value: a.role,
-                          options: ["Moderator", "Super Admin"],
-                        },
-                      ],
-                      submit: (v) =>
-                        change("Updated admin role", (d) => {
-                          d.admins.find((x) => x.id === a.id)!.role = v.role
-                        }),
-                    })
-                  }
-                >
-                  Change Role
-                </button>
-                <button
-                  className="danger"
-                  onClick={() =>
-                    ask({
-                      title: "Remove " + a.name + "?",
-                      danger: true,
-                      submit: () =>
-                        change("Removed admin " + a.name, (d) => {
-                          d.admins = d.admins.filter((x) => x.id !== a.id)
-                        }),
-                    })
-                  }
-                >
-                  Remove
-                </button>
-              </div>
-            ),
-          ])}
-        />
+        <h2>Signed-in administrator</h2>
+        <Table heads={["Name","Email","Access"]} rows={s.admins.map(admin=>[admin.name,admin.email,admin.role])}/>
       </section>
       <section className="ad-danger">
         <h2>Danger zone</h2>

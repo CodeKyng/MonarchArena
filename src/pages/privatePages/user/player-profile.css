@@ -40,7 +40,8 @@
 .arena-player .player-monogram { margin-right:0 }
 .arena-player .player-views { display:flex; justify-content:space-between; gap:clamp(.5rem,2vw,1.25rem) }
 .arena-player .player-views button { min-width:0; padding-inline:.4rem }
-.member-profile .player-actions,
+.member-profile .player-actions { justify-content:space-between }
+.member-profile .player-actions > button { margin-inline-start:auto }
 .member-profile .player-views { justify-content:space-evenly }
 .member-profile .player-views button { flex:0 1 auto; padding-inline:clamp(.75rem,3vw,1.75rem) }
 

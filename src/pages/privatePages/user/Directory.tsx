@@ -1,8 +1,10 @@
+import { gameImage } from "@/lib/game-image"
+import { launchGame } from "@/lib/game-formats"
 import { useState } from "react"
 import { Link } from "react-router"
 import { database, useRecords } from "@/lib/firestore"
 import { useSession } from "@/lib/session"
-import { samples, type Series } from "@/lib/community"
+import { type Series } from "@/lib/community"
 
 import { pageHref as href } from "./Community"
 export function Directory() {
@@ -16,8 +18,8 @@ export function Directory() {
   const creatorFollows = useRecords<{ active: boolean }>(
     "arenaFollowers/" + user.uid + "/creators"
   )
-  const list = Object.entries({ ...samples, ...series.records }).filter(
-    ([id, s]) =>
+  const list = Object.entries(series.records).filter(
+    ([id, s]) => launchGame(s.game) &&
       (s.title + " " + s.game + " " + s.creator)
         .toLowerCase()
         .includes(query.toLowerCase()) &&
@@ -51,13 +53,13 @@ export function Directory() {
       )}
       {!database && (
         <p>
-          Sample pages · Connect the community database to publish and follow.
+          Tournament data is unavailable.
         </p>
       )}
       <div className="db-grid">
         {list.map(([id, s]) => (
           <article key={id} className="db-event">
-            <div>{s.cover && <img src={s.cover} alt="" />}</div>
+            <div><img src={s.cover || gameImage(s.game)} alt="" /></div>
             <section>
               <small>{s.game}</small>
               <h3>
@@ -67,7 +69,7 @@ export function Directory() {
                 By{" "}
                 <Link
                   className="tournament-link"
-                  to={href(id) + "?view=creator"}
+                  to={"/hosts/" + encodeURIComponent(id)}
                 >
                   {s.creator}
                 </Link>

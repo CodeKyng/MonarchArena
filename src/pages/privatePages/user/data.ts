@@ -1,28 +1,9 @@
-import { events } from "@/lib/tournaments"
+import { launchGames } from "@/lib/game-formats"
 export const money = (amount: number) => "₦" + amount.toLocaleString("en-NG")
-export const games = events.map((e) => e.game)
-export const statuses = [
-  "Live Now",
-  "Upcoming",
-  "Upcoming",
-  "Upcoming",
-  "Upcoming",
-  "Past",
-]
-export const names = [
-  "CrownShift",
-  "LunaByte",
-  "RookNine",
-  "EmberFox",
-  "Knightfall",
-  "PixelPilot",
-  "NovaRush",
-  "ArcScout",
-  "Vanta",
-  "KingKade",
-]
-export const season = "Season 2 starts Friday - Double XP"
+export const games = launchGames
 export interface Hosted {
+  mode?: string
+  format?: string
   rounds?: { players: string[]; victors: string[] }[]
   placements?: {player: string; amount: number}[]
   prizeFormat?: string
@@ -36,6 +17,7 @@ export interface Hosted {
   rules: string
   status: string
   players: string[]
+  declined?: string[]
   pending: string[]
   bracket: string[]
   winner: string
@@ -49,75 +31,26 @@ export interface Tx {
   status: string
 }
 export const initial = {
-  tag: "CodeKyng",
-  bio: "FC competitor and weekend tournament host.",
-  role: "Combatant",
-  games: ["FC 26", "Chess"],
+  tag: "",
+  bio: "",
+  games: [] as string[],
   socials: ["", "", "", ""],
   joined: [] as string[],
   joinTimes: {} as Record<string, number>,
   checked: [] as string[],
-  balance: 45000,
-  spent: 5000,
-  notices: true,
+  balance: 0,
+  spent: 0,
+  notices: false,
   prefs: [true, true, false],
   methods: [] as string[],
   tickets: [] as string[],
-  tx: [
-    {
-      type: "Win",
-      event: "Royal Invitational",
-      amount: 15000,
-      date: "Dec 14",
-      status: "Paid",
-    },
-    {
-      type: "Entry Fee",
-      event: "Royal Invitational",
-      amount: -1000,
-      date: "Dec 12",
-      status: "Paid",
-    },
-    {
-      type: "Withdrawal",
-      event: "Bank transfer",
-      amount: -5000,
-      date: "Dec 11",
-      status: "Pending",
-    },
-  ] as Tx[],
-  hosted: [
-    {
-      id: "guild",
-      title: "Guild Chess Open",
-      game: "Chess",
-      fee: 0,
-      prize: 10000,
-      max: 16,
-      date: "2026-12-20T15:00",
-      rules: "Rapid chess. Single elimination.",
-      status: "Draft",
-      players: ["ArcScout", "LunaByte"],
-      pending: ["RookNine", "Vanta"],
-      bracket: [],
-      winner: "",
-      paid: false,
-    },
-  ] as Hosted[],
+  tx: [] as Tx[],
+  hosted: [] as Hosted[],
 }
 export type Player = typeof initial
-export type Edit = (changes: Partial<Player>) => Promise<boolean>
+export type Edit = (changes: Partial<Player>, seriesId?: string) => Promise<boolean>
 export const today = () =>
   new Date().toLocaleDateString("en-GB", { month: "short", day: "numeric" })
 
 export const playedTournaments = (p: Player) => p.joined.filter(title =>
   title !== "Crown Cup" || !!p.joinTimes?.[title])
-
-export const seasonRank = {
-  tier: "Adventurer",
-  position: 12,
-  xp: 650,
-  nextTierXP: 1000,
-  wins: 18,
-  points: 1250,
-}

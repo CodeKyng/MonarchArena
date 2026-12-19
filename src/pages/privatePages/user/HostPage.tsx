@@ -1,3 +1,5 @@
+import { TournamentGameFields } from "@/components/TournamentGameFields"
+import { launchGame, validSetup } from "@/lib/game-formats"
 import { useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
 import { Flag, Plus, Search, Trophy, Users } from "lucide-react"
@@ -14,11 +16,13 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table"
+import { JoinRequests } from "@/components/JoinRequests"
+import { useRecords } from "@/lib/firestore"
 import { hostedId, publishPage } from "@/lib/community"
 import { prizeFormatError, prizePlaces } from "@/lib/prizeFormat"
 import { useSession } from "@/lib/session"
 import { data } from "./form-data"
-import { games, money, type Hosted } from "./data"
+import { money, type Hosted } from "./data"
 import type { Props } from "./dashboard-parts"
 import "./host.css"
 
@@ -40,8 +44,11 @@ export function HostPage({ p, edit, notify }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const host = p.hosted.find((h) => h.id === selected)
+  const registrations = useRecords<{tag: string}>(host ? "arenaSeries/" + hostedId(uid, host.id) + "/registrations" : "")
+  const pending = host ? [...new Set([...host.pending, ...Object.values(registrations.records).filter(entry => !("status" in entry)).map(entry => entry.tag)])]
+    .filter(tag => !host.players.includes(tag) && !host.declined?.includes(tag)) : []
   const rows = p.hosted.filter((h) =>
-    (h.title + " " + h.game).toLowerCase().includes(query.trim().toLowerCase())
+    launchGame(h.game) && (h.title + " " + h.game).toLowerCase().includes(query.trim().toLowerCase())
   )
   const rounds =
     host?.rounds ?? (host?.bracket.length ? [round(host.bracket)] : [])
@@ -56,8 +63,8 @@ export function HostPage({ p, edit, notify }: Props) {
       icon: Users,
     },
     {
-      label: "Prize payouts recorded",
-      value: money(p.hosted.reduce((n, h) => n + (h.paid ? h.prize : 0), 0)),
+      label: "Prizes awarded",
+      value: money(p.hosted.reduce((n, h) => n + (h.placements ?? []).reduce((sum, placement) => sum + placement.amount, 0), 0)),
       icon: Trophy,
     },
   ]
@@ -79,12 +86,15 @@ export function HostPage({ p, edit, notify }: Props) {
     const f = data(e)
     if (busy) return
     const issue = prizeFormatError(f.prizeFormat, Number(f.max))
+    if (!validSetup(f.game, f.mode, f.format)) return setError("Choose a game, mode and match format.")
     if (issue || !f.title.trim() || !f.rules.trim())
       return setError(issue || "Enter a tournament name and rules.")
     const entry: Hosted = {
       id: crypto.randomUUID(),
       title: f.title.trim(),
       game: f.game,
+      mode: f.mode,
+      format: f.format,
       date: f.date,
       fee: +f.fee,
       prize: +f.prize,
@@ -246,14 +256,7 @@ export function HostPage({ p, edit, notify }: Props) {
               Tournament name
               <Input name="title" required maxLength={80} />
             </label>
-            <label>
-              Game
-              <select name="game">
-                {games.map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-              </select>
-            </label>
+            <TournamentGameFields />
             <div className="host-fields">
               {[
                 ["fee", "Entry fee (₦)", 0],
@@ -321,7 +324,7 @@ export function HostPage({ p, edit, notify }: Props) {
           </CardHeader>
           <CardContent className="host-management">
             <p>
-              {host.game} · {host.prizeFormat ?? "Winner takes all"} ·{" "}
+              {[launchGame(host.game), host.mode, host.format].filter(Boolean).join(" · ")} · {host.prizeFormat ?? "Winner takes all"} ·{" "}
               {money(host.prize)} prize pool
             </p>
             <p>{host.rules}</p>
@@ -345,16 +348,17 @@ export function HostPage({ p, edit, notify }: Props) {
               Open tournament page
             </Button>
             <section>
+              <JoinRequests id={hostedId(uid, host.id)} hostId={host.id} />
               <h3>Players</h3>
               <p>
-                {host.players.length} approved · {host.pending.length} pending
+                {host.players.length} approved · {pending.length} pending
               </p>
               {host.players.map((name) => (
                 <p key={name}>
                   <GamerTag tag={name} />
                 </p>
               ))}
-              {host.pending.map((name) => (
+              {pending.map((name) => (
                 <div key={name} className="host-line">
                   <GamerTag tag={name} />
                   <Button
@@ -378,7 +382,7 @@ export function HostPage({ p, edit, notify }: Props) {
                     variant="outline"
                     disabled={busy || !!host.bracket.length}
                     onClick={() =>
-                      save({ pending: host.pending.filter((n) => n !== name) })
+                      save({ pending: host.pending.filter((n) => n !== name), declined: [...(host.declined ?? []), name] })
                     }
                   >
                     Decline
@@ -482,15 +486,7 @@ export function HostPage({ p, edit, notify }: Props) {
                       </li>
                     ))}
                   </ol>
-                  <Button
-                    disabled={busy || host.paid}
-                    onClick={async () => {
-                      if (await save({ paid: true }))
-                        notify("Preview payout recorded.")
-                    }}
-                  >
-                    {host.paid ? "Payout recorded" : "Record preview payout"}
-                  </Button>
+                  <p>Prize allocations recorded.</p>
                 </>
               ) : !(host.winner || champion) ? (
                 <p>Record the final match result to announce the winners.</p>

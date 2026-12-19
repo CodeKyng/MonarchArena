@@ -27,13 +27,17 @@ import type { Props } from "./admin-page-types"
 import { Badge } from "./ui"
 import "./admin-overview.css"
 
-const previewSignups = [18, 26, 22, 31, 27, 39, 34]
+
 
 export function AdminOverview({ s, ask }: Props) {
   const now = new Date()
+  const dailySignups = Array.from({length:7}, (_,i) => {
+    const day = new Date(now.getTime() - (6-i)*86400000).toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"})
+    return s.users.filter(user => user.joined === day).length
+  })
   const live = s.tournaments.filter((t) => t.status === "Live")
   const stats = [
-    { label: "Total players", value: "1,240", icon: Users },
+    { label: "Total players", value: s.users.length, icon: Users },
     { label: "Live tournaments", value: live.length, icon: Radio },
     { label: "Total prize paid", value: money(feeTotal(s)), icon: Banknote },
     {
@@ -48,11 +52,11 @@ export function AdminOverview({ s, ask }: Props) {
     },
     {
       label: "New signups today",
-      value: previewSignups.at(-1),
+      value: dailySignups.at(-1),
       icon: UserPlus,
     },
   ]
-  const peak = Math.max(...previewSignups)
+  const peak = Math.max(1,...dailySignups)
   return (
     <div className="admin-overview">
       <div className="ad-heading">
@@ -84,7 +88,7 @@ export function AdminOverview({ s, ask }: Props) {
           </CardHeader>
           <CardContent>
             <ol className="signup-bars" aria-label="Daily signups">
-              {previewSignups.map((count, i) => {
+              {dailySignups.map((count, i) => {
                 const date = new Date(now.getTime() - (6 - i) * 86400000)
                 return (
                   <li key={i}>

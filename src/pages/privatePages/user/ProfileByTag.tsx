@@ -16,7 +16,7 @@ export function ProfileByTag() {
         {matches.map(([id, p]) => (
           <p key={id}>
             <Link to={"/dashboard/players/" + encodeURIComponent(id)}>
-              {p.tag} · {p.bio || p.role} · {p.entered} tournaments
+              {p.tag} · {p.bio} · {p.entered} tournaments
             </Link>
           </p>
         ))}

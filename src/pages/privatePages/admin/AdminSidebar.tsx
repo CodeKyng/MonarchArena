@@ -1,3 +1,4 @@
+import { useSession } from "@/lib/session"
 import { Link, useLocation } from "react-router"
 import {
   Sidebar,
@@ -32,6 +33,8 @@ const pages = [
 ] as const
 
 export function AdminSidebar() {
+  const user = useSession()
+  const identity = (user?.displayName || user?.email || "Admin") + " · Super Admin"
   const { pathname } = useLocation()
   const { setOpenMobile } = useSidebar()
   return (
@@ -76,12 +79,12 @@ export function AdminSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenuButton
-          tooltip="CodeKyng · Super Admin"
-          aria-label="CodeKyng · Super Admin"
+          tooltip={identity}
+          aria-label={identity}
           render={<Link to="/dashboard/profile" />}
         >
           <ShieldCheck className="text-amber-400" />
-          <span>CodeKyng · Super Admin</span>
+          <span>{identity}</span>
         </SidebarMenuButton>
       </SidebarFooter>
       <SidebarRail />

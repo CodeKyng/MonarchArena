@@ -1,3 +1,5 @@
+import { useDocument } from "./firestore"
+import { signOut } from "@firebase/auth"
 import {
   createContext,
   useContext,
@@ -26,6 +28,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 export function RequireLogin() {
   const user = useSession()
+  const moderation = useDocument<{status?:string;reason?:string}>(user ? "arenaModeration/" + user.uid : "")
   const { pathname, search, hash } = useLocation()
   if (user === undefined)
     return (
@@ -41,5 +44,6 @@ export function RequireLogin() {
         state={{ returnTo: pathname + search + hash }}
       />
     )
+  if (moderation.value?.status === "Banned" || moderation.value?.status === "Suspended") return <main className="p-6"><h1>Account {moderation.value.status.toLowerCase()}</h1><p>{moderation.value.reason}</p><button onClick={() => auth && signOut(auth)}>Log out</button></main>
   return <Outlet key={user.uid} context={user.uid} />
 }

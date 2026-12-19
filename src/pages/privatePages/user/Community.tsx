@@ -1,9 +1,10 @@
+import { gameImage } from "@/lib/game-image"
 import { useOpponents } from "./Opponents"
 import "./player-profile.css"
 import { GamerTag } from "@/components/GamerTag"
 import { Connections } from "./Social"
 import { seriesFor, type TournamentRef } from "@/components/TournamentLink"
-import type { Hosted } from "./data"
+import { JoinButton, type Props } from "./dashboard-parts"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams, useSearchParams } from "react-router"
 import { addDoc, setDoc, deleteDoc, updateDoc } from "@firebase/firestore"
@@ -17,9 +18,7 @@ import {
 import { Crown, ThumbsUp, ThumbsDown } from "lucide-react"
 import { useSession } from "@/lib/session"
 import {
-  samples,
   hostedId,
-  sampleId,
   type Series,
   type Post,
   type Edition,
@@ -147,7 +146,7 @@ function ParticipantProfiles({ title, joined }: { title: string; joined: boolean
     </li>)}</ul>
 }
 
-function PageContent({ id, s }: { id: string; s: Series }) {
+function PageContent({ id, s, ...props }: Props & { id: string; s: Series }) {
   const uid = useSession()!.uid,
     isOwner = uid === s.owner && s.source !== "sample"
   const { records: opponents } = useOpponents()
@@ -158,10 +157,7 @@ function PageContent({ id, s }: { id: string; s: Series }) {
     editions = useRecords<Edition>("arenaSeries/" + id + "/editions")
   const [params] = useSearchParams()
   const joined = !!opponents[uid]?.activity?.some(e => e.title === s.title)
-  const creatorFollow = useDocument<{active: boolean}>(!isOwner && s.source !== "sample"
-    ? "arenaFollowers/" + uid + "/creators/" + s.owner : "")
-  const creatorPath = isOwner ? "/dashboard/profile" : opponents[s.owner] || creatorFollow.value?.active
-    ? "/dashboard/players/" + encodeURIComponent(s.owner) : href(id) + "?view=creator"
+  const creatorPath = "/hosts/" + encodeURIComponent(id)
   if (params.get("view") === "participants") return (
     <section className="db-panel">
       <Link className="tournament-link" to={href(id)}>← {s.title}</Link>
@@ -202,14 +198,17 @@ function PageContent({ id, s }: { id: string; s: Series }) {
       </Link>
       <article className="arena-player tournament-profile">
         <header className="player-mast">
-          <div className="player-cover">{s.cover ? <img className="event-cover-photo" src={s.cover} alt=""/> : <img src="/monarch-crest.png" alt=""/>}</div>
+          <div className="player-cover"><img className="event-cover-photo" src={s.cover || gameImage(s.game)} alt=""/></div>
           <div className="player-identity">
             <div className="player-actions">
               <span className="player-monogram">{s.avatar ? <img src={s.avatar} alt=""/> : <Crown/>}</span>
+              {!isOwner && <JoinButton {...props} title={s.title} fee={s.fee ?? 0}
+                closed={s.status === "Completed" || s.status === "Cancelled" || s.status === "Past" || s.status === "Pending Approval" || s.status === "Draft" || s.max === 0 || (s.source !== "sample" && (s.status !== "Published" || (s.seats ?? 0) >= (s.max ?? 0)))}
+                seriesId={id} label="Request to join" />}
               <Follow kind="series" id={id}/>
               {isOwner && <button onClick={() => {setTab("About"); edit(!editing)}}>{editing ? "Cancel editing" : "Edit tournament"}</button>}
             </div>
-            <h1>{s.title}</h1><span className="player-role">{s.game}</span>
+            <h1>{s.title}</h1><span className="player-role">{[s.game, s.mode, s.format].filter(Boolean).join(" · ")}</span>
             <p>Hosted by <Link className="tournament-link" to={creatorPath}>{s.creator}</Link></p>
             <div className="flex flex-wrap gap-3 my-3">
               <Link className="db-action" to={creatorPath}>View creator profile</Link>
@@ -377,7 +376,7 @@ function PageContent({ id, s }: { id: string; s: Series }) {
     </>
   )
 }
-function AdminEvent({ id }: { id: string }) {
+function AdminEvent({ id, ...props }: Props & { id: string }) {
   const user = useSession()!
   const [admin, setAdmin] = useState<boolean | null>(null)
   useEffect(() => {
@@ -413,6 +412,8 @@ function AdminEvent({ id }: { id: string }) {
     )
   const profile: Series = {
     title: t.name,
+    status: "status" in t ? String(t.status) : undefined,
+    max: "max" in t && "players" in t ? Number(t.max) - Number(t.players) : undefined,
     game: t.game,
     prizeFormat: "prizeFormat" in t && typeof t.prizeFormat === "string" ? t.prizeFormat : undefined,
     bio: t.prize + " prize pool.",
@@ -423,44 +424,23 @@ function AdminEvent({ id }: { id: string }) {
     creator: t.host || "MonarchArena",
     firstDate: t.date || "Schedule to be announced",
   }
-  return <PageContent key={id} id={id} s={profile} />
+  return <PageContent {...props} key={id} id={id} s={profile} />
 }
-export function TournamentPage({
-  hosted,
-  creator,
-}: {
-  hosted: Hosted[]
-  creator: string
-}) {
+export function TournamentPage(props: Props) {
+  const { hosted, tag: creator } = props.p
   const uid = useSession()!.uid
   const { seriesId = "" } = useParams(),
     safe = /^[\w-]{1,220}$/.test(seriesId)
-  const archive = [
-    { title: "Royal Invitational", game: "FC 26", date: "Dec 14 · 16:00 WAT" },
-    { title: "Rapid Open", game: "Chess", date: "Dec 12 · 17:00 WAT" },
-  ].find((t) => sampleId(t.title) === seriesId)
-  const sample = Object.hasOwn(samples, seriesId)
-    ? samples[seriesId]
-    : archive
-      ? {
-          ...samples[sampleId("Crown Cup")],
-          title: archive.title,
-          game: archive.game,
-          firstDate: archive.date,
-          bio: "Completed " + archive.game + " tournament.",
-          cover: "",
-        }
-      : null
   const draft = hosted.find((h) => hostedId(uid, h.id) === seriesId)
   const adminEvent = seriesId.startsWith("admin-")
   const { value, loading, error } = useDocument<Series>(
-    safe && !sample && !adminEvent ? "arenaSeries/" + seriesId : ""
+    safe && !adminEvent ? "arenaSeries/" + seriesId : ""
   )
-  if (adminEvent && safe) return <AdminEvent id={seriesId} />
+  if (adminEvent && safe) return <AdminEvent {...props} id={seriesId} />
   if (!loading && !value && draft)
     return (
       <section className="db-panel">
-        <small>Creator preview</small>
+        <small>Tournament draft</small>
         <h1>{draft.title}</h1>
         <p>
           {draft.game} · Hosted by <GamerTag tag={creator} uid={uid}/>
@@ -471,7 +451,7 @@ export function TournamentPage({
         <Link to="/dashboard/host">Manage tournament</Link>
       </section>
     )
-  const s = sample || value
+  const s = value
   if (!s || !safe)
     return (
       <>
@@ -480,5 +460,5 @@ export function TournamentPage({
         <Link to="/dashboard/community">Browse tournament pages</Link>
       </>
     )
-  return <PageContent key={seriesId} id={seriesId} s={s} />
+  return <PageContent {...props} key={seriesId} id={seriesId} s={s} />
 }

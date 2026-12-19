@@ -2,11 +2,12 @@ import { ArrowLeft, ArrowRight, Crown, Eye, EyeOff } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import "./account.css"
 import { useSession } from "@/lib/session"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router"
 import { FirebaseError } from "@firebase/app"
 import {
   createUserWithEmailAndPassword,
+  type User,
   GoogleAuthProvider,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -24,6 +25,22 @@ const errors: Record<string, string> = {
   "auth/too-many-requests": "Please wait a moment before trying again.",
 }
 
+function AccountHome({ user }: { user: User }) {
+  const [home, setHome] = useState("")
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    let active = true
+    user.getIdTokenResult(true).then(
+      ({ claims }) => { if (active) setHome(claims.superAdmin === true ? "/admin" : "/dashboard") },
+      () => { if (active) setHome("error") }
+    )
+    return () => { active = false }
+  }, [user, attempt])
+  if (home === "error") return <main className="p-6"><p>Could not verify account access.</p>
+    <Button onClick={() => {setHome(""); retry(n => n + 1)}}>Try again</Button></main>
+  return home ? <Navigate to={home} replace /> : <p role="status" className="p-6">Opening your dashboard…</p>
+}
+
 export default function AuthPage({ signup = false }: { signup?: boolean }) {
   const [params] = useSearchParams()
   const user = useSession()
@@ -35,7 +52,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
       ? target
       : params.get("continue") === "admin"
         ? "/admin"
-        : "/dashboard"
+        : undefined
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   async function run(action: () => Promise<unknown>) {
@@ -61,7 +78,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
     void run(() => signInWithPopup(session, provider))
   }
 
-  if (user) return <Navigate to={destination} replace />
+  if (user) return destination ? <Navigate to={destination} replace /> : <AccountHome key={user.uid} user={user} />
   const other = signup ? "/login" : "/signup"
   const label = signup ? "Create account" : "Log in"
   const locked = busy || !auth || !ready

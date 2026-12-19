@@ -1,9 +1,13 @@
+import { useSession } from "@/lib/session"
+import { TournamentGameFields } from "@/components/TournamentGameFields"
+import { launchGames, launchGame, validSetup } from "@/lib/game-formats"
 import { useState, type FormEvent } from "react"
 import { useSearchParams } from "react-router"
 import { Plus, Search, Star } from "lucide-react"
 import { ArenaDialog } from "@/components/ArenaDialog"
 import { GamerTag } from "@/components/GamerTag"
-import { TournamentLink } from "@/components/TournamentLink"
+import { JoinRequests } from "@/components/JoinRequests"
+import { seriesFor, TournamentLink } from "@/components/TournamentLink"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -40,19 +44,19 @@ export function ManageTournaments({
   change: Commit
   ask: Ask
 }) {
+  const user = useSession()
   const [params, setParams] = useSearchParams()
+  const [review, setReview] = useState<Tournament | null>(null)
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const q = params.get("q") ?? ""
   const game = params.get("game") ?? ""
   const status = params.get("status") ?? ""
-  const gameOptions = [
-    ...new Set([...s.games, ...s.tournaments.map((t) => t.game)]),
-  ]
+  const gameOptions = launchGames
   const results = s.tournaments.filter(
     (t) =>
-      (!game || t.game === game) &&
+      launchGame(t.game) && (!game || launchGame(t.game) === game) &&
       (!status || t.status === status) &&
       (t.name + " " + t.host).toLowerCase().includes(q.trim().toLowerCase())
   )
@@ -74,7 +78,7 @@ export function ManageTournaments({
     if (
       issue ||
       !name ||
-      !s.games.includes(field("game")) ||
+      !validSetup(field("game"), field("mode"), field("format")) ||
       !Number.isSafeInteger(max) ||
       max < 2 ||
       max > s.maxPlayers ||
@@ -87,8 +91,10 @@ export function ManageTournaments({
     const entry: Tournament = {
       id: crypto.randomUUID(),
       name,
-      host: "CodeKyng",
+      host: user?.displayName || user?.email?.split("@")[0] || "MonarchArena",
       game: field("game"),
+      mode: field("mode"),
+      format: field("format"),
       prize: money(prize),
       prizeFormat: field("prizeFormat"),
       players: 0,
@@ -254,6 +260,7 @@ export function ManageTournaments({
                           >
                             View
                           </Button>
+                          <Button size="sm" variant="outline" onClick={() => setReview(t)}>Join requests</Button>
                           {pending && (
                             <>
                               <Button
@@ -332,6 +339,7 @@ export function ManageTournaments({
           )}
         </CardContent>
       </Card>
+      {review && <ArenaDialog title={review.name} close={() => setReview(null)}><JoinRequests id={seriesFor(review)} capacity={review.max - review.players} /></ArenaDialog>}
       {creating && (
         <ArenaDialog
           title="Create tournament as admin"
@@ -344,14 +352,7 @@ export function ManageTournaments({
               Tournament name
               <Input name="name" required maxLength={120} />
             </label>
-            <label>
-              Game
-              <select name="game" required>
-                {s.games.map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-              </select>
-            </label>
+            <TournamentGameFields />
             <label>
               Prize pool (₦)
               <Input type="number" name="prize" min="0" step="1" required />
@@ -392,7 +393,7 @@ export function ManageTournaments({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy || !s.games.length}>
+              <Button type="submit" disabled={busy}>
                 {busy ? "Creating…" : "Create tournament"}
               </Button>
             </div>

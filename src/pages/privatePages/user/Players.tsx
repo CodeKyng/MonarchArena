@@ -1,3 +1,5 @@
+import { usePlayerRank } from "@/lib/standings"
+import { launchGame } from "@/lib/game-formats"
 import { Connections } from "./Social"
 import { TournamentLink } from "@/components/TournamentLink"
 
@@ -6,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Crown } from "lucide-react"
 import "./player-profile.css"
-import { money, seasonRank, type Player } from "./data"
+import { money, type Player } from "./data"
 
 export function playerSummary(p: Player) {
   const prizes = p.tx.filter((t) => t.type === "Win" && t.event)
@@ -18,7 +20,7 @@ export function playerSummary(p: Player) {
     })),
     tag: p.tag,
     bio: p.bio,
-    role: p.role,
+    role: "",
     games: p.games,
     socials: p.socials,
     entered: new Set([
@@ -41,6 +43,8 @@ export function PlayerDetails({
   id: string
   onEdit?: () => void
 }) {
+  const seasonRank = usePlayerRank(p.tag)
+  const activeGames = [...new Set(p.games.map(launchGame).filter(Boolean))]
   const networks = ["X", "Discord", "Instagram", "Twitch"]
   const initials = Array.from(p.tag).slice(0, 2).join("").toUpperCase()
   const joins = [...(p.activity ?? [])].sort((a, b) => b.time - a.time)
@@ -65,7 +69,6 @@ export function PlayerDetails({
           <p className="player-role">
             <Crown size={16} aria-hidden="true" />
             <strong>{seasonRank.tier}</strong>
-            {p.role && <span> · {p.role}</span>}
           </p>
           {p.bio && <p>{p.bio}</p>}
           <Connections key={id} id={id} />
@@ -108,10 +111,10 @@ export function PlayerDetails({
         <TabsContent value="Stats" className="player-content">
           <dl className="player-stats">
             {[
-              ["Tournaments entered", p.entered],
-              ["Tournament wins", p.won],
+              ["Tournaments entered", new Set(p.activity?.map(e => e.title)).size],
+              ["Tournament wins", seasonRank.wins],
               ["Tournaments hosted", p.hosted],
-              ["Prize winnings", money(p.winnings)],
+              ["Prizes awarded", money(seasonRank.winnings)],
             ].map(([label, value]) => (
               <div key={label} className="profile-stat">
                 <dt>{label}</dt>
@@ -124,8 +127,8 @@ export function PlayerDetails({
           <CardContent className="profile-about">
             <h2>Games I play</h2>
             <div className="player-games">
-              {p.games.length
-                ? p.games.map((game) => <span key={game}>{game}</span>)
+              {activeGames.length
+                ? activeGames.map((game) => <span key={game}>{game}</span>)
                 : "No games selected."}
             </div>
             <h2>Social links</h2>

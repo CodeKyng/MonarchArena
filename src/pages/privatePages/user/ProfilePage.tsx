@@ -1,3 +1,4 @@
+import { launchGame } from "@/lib/game-formats"
 import { PlayerDetails, playerSummary } from "./Players"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -47,7 +48,6 @@ export function ProfilePage({ p, edit, notify }: Props) {
                 const saved = await edit({
                   tag,
                   bio: String(d.get("bio")),
-                  role: String(d.get("role")),
                   games: d.getAll("games").map(String),
                   socials: networks.map((k) => String(d.get(k))),
                 })
@@ -88,26 +88,12 @@ export function ProfilePage({ p, edit, notify }: Props) {
                       type="checkbox"
                       name="games"
                       value={g}
-                      defaultChecked={p.games.includes(g)}
+                      defaultChecked={p.games.some(name => launchGame(name) === g)}
                     />
                     {g}
                   </label>
                 ))}
               </div>
-              <label>
-                My role
-                <select name="role" defaultValue={p.role}>
-                  {[
-                    "Combatant",
-                    "Hunter",
-                    "Alchemist",
-                    "Explorer",
-                    "Escort",
-                  ].map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
-              </label>
               <div className="db-social">
                 {networks.map((n, i) => (
                   <label key={n}>

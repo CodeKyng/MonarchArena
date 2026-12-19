@@ -1,5 +1,7 @@
+import { useSession } from "@/lib/session"
+import { useDocument } from "@/lib/firestore"
 import { useState, type FormEvent } from "react"
-import { Award, Banknote, Clock3, Landmark, Plus, Wallet } from "lucide-react"
+import { Award, Banknote, Clock3, Landmark, Wallet } from "lucide-react"
 import { ArenaDialog } from "@/components/ArenaDialog"
 import { TournamentLink } from "@/components/TournamentLink"
 import { Button } from "@/components/ui/button"
@@ -14,28 +16,38 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import type { Props } from "./dashboard-parts"
-import { money, today, type Player } from "./data"
+import { money, type Tx } from "./data"
 import "./wallet.css"
 
-type Action = "Add Funds" | "Withdraw" | "Add Bank" | "Add USDT Wallet"
+type Action = "Add Bank" | "Add USDT Wallet"
 
 export function WalletPage({ p, edit, notify }: Props) {
   const [action, setAction] = useState<Action | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [network, setNetwork] = useState("TRON")
-  const earnings = p.tx.reduce(
+  const wallet = useDocument<{ balance: number; tx: Tx[] }>(
+    "arenaWallets/" + useSession()!.uid
+  )
+  const transactions = wallet.value?.tx ?? []
+  const earnings = transactions.reduce(
     (sum, t) => sum + (t.type === "Win" && t.status === "Paid" ? t.amount : 0),
     0
   )
-  const pending = p.tx.reduce(
+  const pending = transactions.reduce(
     (sum, t) =>
       sum - (t.type === "Withdrawal" && t.status === "Pending" ? t.amount : 0),
     0
   )
   const metrics = [
     { label: "Recorded earnings", amount: earnings, icon: Award },
-    { label: "Entry fees spent", amount: p.spent, icon: Banknote },
+    {
+      label: "Entry fees spent",
+      amount: transactions
+        .filter((t) => t.type === "Entry Fee")
+        .reduce((n, t) => n + Math.abs(t.amount), 0),
+      icon: Banknote,
+    },
     { label: "Pending payouts", amount: pending, icon: Clock3 },
   ]
   function open(next: Action) {
@@ -49,46 +61,18 @@ export function WalletPage({ p, edit, notify }: Props) {
     setError("")
     const fields = new FormData(e.currentTarget)
     const field = (name: string) => String(fields.get(name) ?? "").trim()
-    let changes: Partial<Player>
-    if (action === "Add Bank" || action === "Add USDT Wallet") {
-      const method =
-        action === "Add Bank"
-          ? `Bank Transfer · ${field("bank")} · •••• ${field("last4")}`
-          : `USDT Wallet · ${network} · ${field("address")}`
-      if (action === "Add Bank" && !field("bank"))
-        return setError("Enter a bank name.")
-      if (p.methods.includes(method))
-        return setError("This payout method is already saved.")
-      changes = { methods: [...p.methods, method] }
-    } else {
-      const amount = Number(field("amount"))
-      const withdrawal = action === "Withdraw"
-      if (!Number.isSafeInteger(amount) || amount < 1)
-        return setError("Enter a positive whole-naira amount.")
-      if (withdrawal && amount > p.balance)
-        return setError("The amount exceeds your available balance.")
-      if (withdrawal && !p.methods.includes(field("method")))
-        return setError("Choose a saved payout method.")
-      const delta = withdrawal ? -amount : amount
-      changes = {
-        balance: p.balance + delta,
-        tx: [
-          {
-            date: today(),
-            type: withdrawal ? "Withdrawal" : "Deposit",
-            event: withdrawal ? field("method") : "Preview funds",
-            amount: delta,
-            status: withdrawal ? "Pending" : "Paid",
-          },
-          ...p.tx,
-        ],
-      }
-    }
+    const method =
+      action === "Add Bank"
+        ? `Bank Transfer · ${field("bank")} · •••• ${field("last4")}`
+        : `USDT Wallet · ${network} · ${field("address")}`
+    if (p.methods.includes(method))
+      return setError("This payout method is already saved.")
+    const changes = { methods: [...p.methods, method] }
     setBusy(true)
     try {
       if (await edit(changes)) {
         setAction(null)
-        notify("Preview wallet updated.")
+        notify("Payout method saved.")
       } else setError("Could not save. Review your wallet and try again.")
     } finally {
       setBusy(false)
@@ -105,14 +89,18 @@ export function WalletPage({ p, edit, notify }: Props) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <strong>{money(p.balance)}</strong>
+            <strong>
+              {wallet.loading
+                ? "Loading…"
+                : wallet.error
+                  ? "Unavailable"
+                  : money(wallet.value?.balance ?? 0)}
+            </strong>
             <div className="wallet-actions">
-              <Button onClick={() => open("Add Funds")}>
-                <Plus /> Add Funds
-              </Button>
-              <Button variant="outline" onClick={() => open("Withdraw")}>
-                Withdraw
-              </Button>
+              <p>
+                Deposits and withdrawals are unavailable until a payment
+                provider is connected.
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -161,7 +149,7 @@ export function WalletPage({ p, edit, notify }: Props) {
           <CardTitle>Transaction history</CardTitle>
         </CardHeader>
         <CardContent>
-          {p.tx.length ? (
+          {transactions.length ? (
             <Table aria-label="Transaction history">
               <TableHeader>
                 <TableRow>
@@ -179,7 +167,7 @@ export function WalletPage({ p, edit, notify }: Props) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {p.tx.map((t, i) => (
+                {transactions.map((t, i) => (
                   <TableRow key={i}>
                     <TableCell>{t.date}</TableCell>
                     <TableCell>{t.type}</TableCell>
@@ -234,7 +222,7 @@ export function WalletPage({ p, edit, notify }: Props) {
                   />
                 </label>
               </>
-            ) : action === "Add USDT Wallet" ? (
+            ) : (
               <>
                 <label>
                   Network
@@ -260,58 +248,11 @@ export function WalletPage({ p, edit, notify }: Props) {
                   />
                 </label>
               </>
-            ) : (
-              <>
-                <label>
-                  Amount (₦)
-                  <Input
-                    type="number"
-                    name="amount"
-                    min="1"
-                    max={action === "Withdraw" ? p.balance : 99999999}
-                    step="1"
-                    required
-                  />
-                </label>
-                {action === "Withdraw" &&
-                  (p.methods.length ? (
-                    <label>
-                      Payout method
-                      <select name="method" defaultValue="" required>
-                        <option disabled value="">
-                          Choose a payout method
-                        </option>
-                        {p.methods.map((m) => (
-                          <option key={m}>{m}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <p>
-                      Add a bank or USDT wallet under Payout methods before
-                      withdrawing.
-                    </p>
-                  ))}
-              </>
             )}
-            <p>Preview wallet · No money is transferred.</p>
             {error && <p role="alert">{error}</p>}
             <div className="db-line">
-              <Button
-                type="submit"
-                disabled={
-                  busy ||
-                  (action === "Withdraw" &&
-                    (!p.methods.length || p.balance < 1))
-                }
-              >
-                {busy
-                  ? "Saving…"
-                  : action === "Withdraw"
-                    ? "Request withdrawal"
-                    : action === "Add Funds"
-                      ? "Add funds"
-                      : "Save method"}
+              <Button type="submit" disabled={busy}>
+                {busy ? "Saving…" : "Save method"}
               </Button>
               <Button
                 type="button"

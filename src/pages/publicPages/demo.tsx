@@ -1,3 +1,4 @@
+import { gameLibrary } from "@/lib/tournaments"
 import { Gamepad2, Swords } from "lucide-react"
 import CommunityOrbit, {
   type OrbitItem,
@@ -20,8 +21,8 @@ const items: OrbitItem[] = [
     kind: "pill",
     ring: "outer",
     angle: 67.6,
-    icon: "⚽",
-    label: "Club fixtures",
+    icon: <Gamepad2 size={15} />,
+    label: "Battle Royale",
   },
   {
     kind: "avatar",
@@ -42,17 +43,17 @@ const items: OrbitItem[] = [
     kind: "avatar",
     ring: "inner",
     angle: 137.2,
-    src: photo("photo-1521412644187-c49fa049e84d"),
-    alt: "Football pitch",
+    src: gameLibrary[1].image,
+    alt: "PUBG tournament",
     color: "var(--color-arena-peach)",
   },
-  { kind: "pill", ring: "inner", angle: 116.6, icon: "♟", label: "Knockout" },
+  { kind: "pill", ring: "inner", angle: 116.6, icon: <Swords size={15} />, label: "Knockout" },
   {
     kind: "avatar",
     ring: "inner",
     angle: 90,
-    src: photo("photo-1611996575749-79a3a250f948"),
-    alt: "Chessboard",
+    src: gameLibrary[2].image,
+    alt: "Free Fire tournament",
     color: "var(--color-arena-teal)",
     size: 52,
   },

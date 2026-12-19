@@ -1,3 +1,5 @@
+import { standingsFor, usePlatformInfo, usePlayerRank } from "@/lib/standings"
+import { useTournamentCatalog } from "@/lib/tournament-catalog"
 import { useState } from "react"
 import { Link } from "react-router"
 import { Check, Crown, Medal } from "lucide-react"
@@ -13,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { games, money, names, seasonRank } from "./data"
+import { games, money } from "./data"
 import "./ranking.css"
 
 const periods = ["This season", "All time", "By game"] as const
@@ -23,25 +25,13 @@ const tiers = ["Rookie", "Adventurer", "Elder", "Monarch"]
 export function Ranking({ tag }: { tag: string }) {
   const [period, setPeriod] = useState<(typeof periods)[number]>("This season")
   const [game, setGame] = useState(games[0])
+  const seasonRank = usePlayerRank(tag)
   const currentTier = tiers.indexOf(seasonRank.tier)
   const nextTier = tiers[currentTier + 1]
-  const standings = names
-    .map((name, index) => {
-      const points =
-        period === "All time"
-          ? 9000 - index * 418 + (index % 3) * 600
-          : period === "By game"
-            ? 1900 - ((index * 197 + games.indexOf(game) * 311) % 1600)
-            : 5200 - index * 360
-      return {
-        name,
-        points,
-        wins: Math.floor(points / 100),
-        winnings: Math.floor(points / 5) * 100,
-      }
-    })
-    .sort((a, b) => b.points - a.points)
-    .slice(0, 10)
+  const { tournaments } = useTournamentCatalog()
+  const platform = usePlatformInfo()
+  const standings = standingsFor(tournaments.filter(e => (period !== "By game" || e.game === game) &&
+    (period !== "This season" || !platform?.seasonStart || e.firstDate >= platform.seasonStart))).slice(0,10)
 
   return (
     <section className="arena-ranking">
@@ -60,7 +50,7 @@ export function Ranking({ tag }: { tag: string }) {
             </div>
             <dl>
               {[
-                ["Rank", "#" + seasonRank.position],
+                ["Rank", seasonRank.position ? "#" + seasonRank.position : "Unranked"],
                 ["Wins", seasonRank.wins],
                 ["Points", seasonRank.points.toLocaleString()],
               ].map(([label, value]) => (
@@ -76,7 +66,7 @@ export function Ranking({ tag }: { tag: string }) {
               {seasonRank.xp} / {seasonRank.nextTierXP.toLocaleString()} XP
             </ProgressLabel>
             <span className="rank-next">
-              {seasonRank.nextTierXP - seasonRank.xp} XP to {nextTier}
+              {nextTier ? (seasonRank.nextTierXP - seasonRank.xp) + " XP to " + nextTier : "Highest rank"}
             </span>
           </Progress>
           <ol className="rank-path" aria-label="Rank progression">
@@ -142,6 +132,7 @@ export function Ranking({ tag }: { tag: string }) {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {!standings.length && <TableRow><TableCell colSpan={5}>No completed results yet.</TableCell></TableRow>}
               {standings.map((player, i) => (
                 <TableRow key={player.name}>
                   <TableCell>

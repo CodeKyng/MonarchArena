@@ -1,3 +1,5 @@
+import { addDoc } from "@firebase/firestore"
+import { collectionAt } from "@/lib/firestore"
 import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router"
 import { sendPasswordResetEmail, signOut } from "@firebase/auth"
@@ -21,11 +23,11 @@ import "./support.css"
 const questions = [
   [
     "How do I join a tournament?",
-    "Open Browse Tournaments, check the entry fee and available slots, then select Register. Your registered events appear in My Matches.",
+    "Open Browse Tournaments, check the entry fee and available slots, then request to join. Approved entries appear in My Matches.",
   ],
   [
     "How do I get paid?",
-    "Open Wallet & Payouts to view recorded winnings, add a payout method, and request a withdrawal. The current wallet records preview transactions.",
+    "Open Wallet & Payouts to view recorded winnings, add a payout method, and check your payment history.",
   ],
   [
     "How do I report cheating?",
@@ -65,13 +67,12 @@ export function SupportPage({ p, edit, notify }: Props) {
     setSavingTicket(true)
     setTicketMessage("")
     try {
-      if (await edit({ tickets: [...p.tickets, subject + " — " + message] })) {
-        form.reset()
-        setTicketMessage("Ticket saved to your workspace.")
-      } else
-        setTicketMessage(
-          "Could not save this ticket. Your draft is still here."
-        )
+      await addDoc(collectionAt("arenaSupportTickets"), {uid:auth!.currentUser!.uid,tag:p.tag, subject,message,
+        date:new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"})})
+      form.reset()
+      setTicketMessage("Ticket submitted to MonarchArena support.")
+    } catch {
+      setTicketMessage("Could not submit your ticket. Your draft is still here.")
     } finally {
       setSavingTicket(false)
     }
@@ -168,13 +169,13 @@ export function SupportPage({ p, edit, notify }: Props) {
                   readOnly={savingTicket}
                 />
               </label>
-              <small>Preview tickets are saved in your player workspace.</small>
+
               <Button disabled={savingTicket} type="submit">
                 {savingTicket ? "Saving…" : "Submit ticket"}
               </Button>
               <span role="status">
                 {ticketMessage ||
-                  `${p.tickets.length} saved ticket${p.tickets.length === 1 ? "" : "s"}`}
+                  ""}
               </span>
             </form>
           </CardContent>

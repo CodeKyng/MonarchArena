@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes } from "react-router"
 
 import LandingPage from "@/pages/publicPages/LandingPage"
 
+const HostProfile = lazy(() => import("@/pages/publicPages/HostProfile"))
 const AuthPage = lazy(() => import("@/pages/publicPages/AuthPage"))
 
 const Admin = lazy(() => import("@/pages/privatePages/admin/Admin"))
@@ -24,6 +25,7 @@ export function App() {
               <Route path="/admin/*" element={<Admin />} />
               <Route path="/dashboard/*" element={<Dashboard />} />
             </Route>
+            <Route path="/hosts/:seriesId" element={<HostProfile />} />
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<AuthPage key="login" />} />
             <Route path="/signup" element={<AuthPage key="signup" signup />} />

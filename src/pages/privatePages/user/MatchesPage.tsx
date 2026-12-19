@@ -5,29 +5,10 @@ import { TournamentLink } from "@/components/TournamentLink"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { events } from "@/lib/tournaments"
-import { statuses } from "./data"
+import { useTournamentCatalog } from "@/lib/tournament-catalog"
+
 import { Checkin, type Props } from "./dashboard-parts"
 import "./matches.css"
-
-const results = [
-  {
-    title: "Royal Invitational",
-    game: "FC 26",
-    opponent: "ArcScout",
-    time: "Dec 14 · 16:00",
-    result: "Win",
-    score: "3–1",
-  },
-  {
-    title: "Rapid Open",
-    game: "Chess",
-    opponent: "RookNine",
-    time: "Dec 12 · 17:00",
-    result: "Loss",
-    score: "0–1",
-  },
-]
 
 function MatchDetails({
   opponent,
@@ -46,7 +27,7 @@ function MatchDetails({
       </div>
       <div>
         <dt>Start time</dt>
-        <dd>{time} WAT</dd>
+        <dd>{time}</dd>
       </div>
       <div>
         <dt>Score</dt>
@@ -58,15 +39,11 @@ function MatchDetails({
 
 export function Matches(props: Props) {
   const { p } = props
-  const scheduled = events.filter(
-    (e, i) => p.joined.includes(e.title) && statuses[i] !== "Past"
-  )
-  const firstRound = [
-    [p.tag, "LunaByte"],
-    ["EmberFox", "Vanta"],
-    ["ArcScout", "NovaRush"],
-    ["RookNine", "Knightfall"],
-  ]
+  const { tournaments } = useTournamentCatalog()
+  const mine = tournaments.filter((e) => p.joined.includes(e.title))
+  const scheduled = mine.filter((e) => e.status !== "Past")
+  const results = mine.filter((e) => e.status === "Past" && e.winner)
+  const brackets = mine.filter((e) => e.rounds?.length)
 
   return (
     <section className="arena-matches">
@@ -90,7 +67,7 @@ export function Matches(props: Props) {
           {scheduled.length ? (
             scheduled.map((event, i) => (
               <Card
-                key={event.title}
+                key={event.id}
                 className={i === 0 ? "match-next" : undefined}
               >
                 <CardContent>
@@ -101,15 +78,17 @@ export function Matches(props: Props) {
                         {event.game}
                       </small>
                       <h2>
-                        <TournamentLink name={event.title} />
+                        <TournamentLink id={event.id} name={event.title} />
                       </h2>
                     </div>
                     <Checkin {...props} title={event.title} />
                   </div>
                   <MatchDetails
-                    opponent={
-                      event.title === "Crown Cup" ? "LunaByte" : undefined
-                    }
+                    opponent={event.rounds
+                      ?.at(-1)
+                      ?.players.find(
+                        (tag, i, all) => tag !== p.tag && all[i ^ 1] === p.tag
+                      )}
                     time={event.time}
                   />
                 </CardContent>
@@ -130,25 +109,25 @@ export function Matches(props: Props) {
           )}
         </TabsContent>
         <TabsContent value="Results">
+          {!results.length && <p>No completed tournament results.</p>}
           {results.map((match) => (
-            <Card key={match.title}>
+            <Card key={match.id}>
               <CardContent>
                 <div className="match-heading">
                   <div>
                     <small>{match.game}</small>
                     <h2>
-                      <TournamentLink name={match.title} />
+                      <TournamentLink id={match.id} name={match.title} />
                     </h2>
                   </div>
-                  <span className="match-result" data-result={match.result}>
-                    {match.result}
+                  <span
+                    className="match-result"
+                    data-result={match.winner === p.tag ? "Win" : "Loss"}
+                  >
+                    {match.winner === p.tag ? "Win" : "Loss"}
                   </span>
                 </div>
-                <MatchDetails
-                  opponent={match.opponent}
-                  time={match.time}
-                  score={match.score}
-                />
+                <MatchDetails time={match.time} />
               </CardContent>
             </Card>
           ))}
@@ -156,38 +135,28 @@ export function Matches(props: Props) {
         <TabsContent value="Bracket">
           <Card>
             <CardContent>
-              {p.joined.includes("Crown Cup") ? (
-                <>
-                  <h2>
-                    <TournamentLink name="Crown Cup" /> bracket
-                  </h2>
-                  <div className="match-rounds">
-                    <section>
-                      <h3>Round 1</h3>
-                      <ol>
-                        {firstRound.map(([a, b], i) => (
-                          <li key={i}>
-                            <GamerTag tag={a} /> <small>vs.</small>{" "}
-                            <GamerTag tag={b} />
-                          </li>
-                        ))}
-                      </ol>
-                    </section>
-                    <section>
-                      <h3>Semi-final</h3>
-                      <ol>
-                        <li>Winners of matches 1 and 2</li>
-                        <li>Winners of matches 3 and 4</li>
-                      </ol>
-                    </section>
-                    <section>
-                      <h3>Final</h3>
-                      <ol>
-                        <li>Semi-final winners</li>
-                      </ol>
-                    </section>
-                  </div>
-                </>
+              {brackets.length ? (
+                brackets.map((event) => (
+                  <section key={event.id}>
+                    <h2>
+                      <TournamentLink id={event.id} name={event.title} />
+                    </h2>
+                    {event.rounds?.map((round, i) => (
+                      <div key={i}>
+                        <h3>Round {i + 1}</h3>
+                        {round.players
+                          .filter((_, j) => j % 2 === 0)
+                          .map((tag, j) => (
+                            <p key={j}>
+                              {tag} vs {round.players[j * 2 + 1] || "Bye"}{" "}
+                              {round.victors[j] &&
+                                " · Winner: " + round.victors[j]}
+                            </p>
+                          ))}
+                      </div>
+                    ))}
+                  </section>
+                ))
               ) : (
                 <>
                   <h2>No bracket available</h2>

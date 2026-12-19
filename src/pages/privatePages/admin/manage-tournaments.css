@@ -4,7 +4,7 @@
 .tourneys-filters label { display:grid; gap:.35rem; font-size:.85rem }
 .tourneys-filters label div { position:relative }
 .tourneys-filters label svg { position:absolute; top:50%; left:.75rem; transform:translateY(-50%) }
-.tourneys-filters input { width:100%; padding-left:2.25rem }
+.ad .tourneys-filters input[type="search"] { width:100%; padding-left:2.25rem }
 .tourneys-actions { display:flex; flex-wrap:wrap; gap:.4rem; min-width:11rem }
 .tourneys-star { display:inline-block; color:#f6cd7b; width:1rem; margin-left:.4rem; vertical-align:middle }
 @media(max-width:800px) { .tourneys-filters {grid-template-columns:repeat(2,minmax(0,1fr))}.tourneys-filters label:first-child{grid-column:1/-1} }

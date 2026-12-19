@@ -1,3 +1,4 @@
+import { usePlatformInfo } from "@/lib/standings"
 import { Link, useLocation } from "react-router"
 import {
   Sidebar,
@@ -15,6 +16,7 @@ import { Crown } from "lucide-react"
 import { pages } from "./player-navigation"
 
 export function PlayerSidebar() {
+  const platform = usePlatformInfo()
   const { pathname } = useLocation()
   const { setOpenMobile } = useSidebar()
   return (
@@ -61,7 +63,7 @@ export function PlayerSidebar() {
         <div className="flex items-center gap-2 px-2 py-1 text-xs">
           <Crown className="size-4 shrink-0 text-amber-400" />
           <span className="group-data-[collapsible=icon]:hidden">
-            Season 02
+            Season {platform?.season ?? 1}
           </span>
         </div>
       </SidebarFooter>

@@ -1,6 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react"
 import { Link } from "react-router"
-import { events, sampleId } from "@/lib/tournaments"
 
 export interface TournamentRef {
   id: string
@@ -16,10 +15,6 @@ export const profilePath = (id: string) =>
   "/dashboard/community/" + encodeURIComponent(id)
 export function seriesFor(t: TournamentRef) {
   if (t.seriesId) return t.seriesId
-  if (/^T10[1-9]$|^T11[0-5]$/.test(t.id)) {
-    const base = events[(Number(t.id.slice(1)) - 101) % events.length]
-    return sampleId(base.title)
-  }
   return "admin-" + t.id
 }
 export function TournamentLink({
@@ -35,7 +30,8 @@ export function TournamentLink({
 }) {
   const catalog = useContext(TournamentNames)
   const t = tournament ?? catalog.find((x) => x.name === name)
-  const series = id ?? (t ? seriesFor(t) : sampleId(name))
+  const series = id ?? (t ? seriesFor(t) : undefined)
+  if (!series) return <>{children ?? name}</>
   return (
     <Link className="tournament-link" to={profilePath(series)}>
       {children ?? name}
@@ -55,16 +51,6 @@ export function NamedActivity({ text }: { text: string }) {
           {text.slice(i + t.name.length)}
         </>
       )
-  }
-  if (text.includes("FC 26 Tournament")) {
-    const [before, after] = text.split("FC 26 Tournament")
-    return (
-      <>
-        {before}
-        <TournamentLink name="Crown Cup">FC 26 Tournament</TournamentLink>
-        {after}
-      </>
-    )
   }
   return text
 }

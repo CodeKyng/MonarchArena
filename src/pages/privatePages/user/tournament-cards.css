@@ -6,7 +6,7 @@
 .browse-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(9rem,.35fr); gap:.8rem }
 .browse-search { position:relative }
 .browse-search svg { position:absolute; left:.85rem; top:50%; transform:translateY(-50%); color:#baa7ca }
-.browse-search input { width:100%; min-height:2.6rem; padding-left:2.5rem }
+.db .browse-search input[type="search"] { width:100%; min-height:2.6rem; padding-left:2.5rem }
 .browse-fields select { min-width:0 }
 .browse-filters { margin-top:1rem }
 .browse-filters button[aria-pressed=true] { background:#47265c; color:#efddff; border-color:#8652a5 }

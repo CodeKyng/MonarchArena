@@ -51,6 +51,7 @@ export function HostManagementPage({
         (r) => r.target === host.name || events.some((t) => t.name === r.event)
       )
     : []
+  const rated = s.hosts.filter(host => host.rating > 0)
   const stats = [
     { label: "Total hosts", value: s.hosts.length, icon: Flag },
     {
@@ -60,8 +61,8 @@ export function HostManagementPage({
     },
     {
       label: "Average host rating",
-      value: s.hosts.length
-        ? (s.hosts.reduce((n, h) => n + h.rating, 0) / s.hosts.length).toFixed(
+      value: rated.length
+        ? (rated.reduce((n, h) => n + h.rating, 0) / rated.length).toFixed(
             1
           )
         : "—",
@@ -200,7 +201,7 @@ export function HostManagementPage({
                         {hosted.reduce((n, t) => n + t.players, 0)}
                       </TableCell>
                       <TableCell>{money(h.paid)}</TableCell>
-                      <TableCell>{h.rating.toFixed(1)}</TableCell>
+                      <TableCell>{h.rating > 0 ? h.rating.toFixed(1) : "Not rated"}</TableCell>
                       <TableCell>
                         <Badge v={h.status} />
                       </TableCell>

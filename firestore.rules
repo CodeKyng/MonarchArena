@@ -4,13 +4,35 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
     function admin() { return signedIn() && request.auth.token.superAdmin == true; }
+    function activeFor(field) {
+      let path = /databases/$(database)/documents/arenaModeration/$(request.auth.uid);
+      return !exists(path) || !(get(path).data.get(field,'Active') in ['Banned','Suspended']);
+    }
+    match /arenaModeration/{uid} { allow read: if self(uid) || admin(); allow write: if admin(); }
     function owner(seriesId) {
       return self(get(/databases/$(database)/documents/arenaSeries/$(seriesId)).data.owner);
     }
     function text(value, limit) { return value is string && value.size() <= limit; }
 
     // User workspace includes personal simulation data. It is never a payment ledger.
-    match /arenaPlayerWorkspaces/{uid} { allow read, write: if self(uid); }
+    function approvedAddition(uid, before, after) {
+      let added = after.get('joined', []).removeAll(before);
+      return added.size() == 0 || (added.size() == 1 && approvedTitle(uid, after.lastAdmission, added[0]));
+    }
+    function approvedTitle(uid, id, title) {
+      let record = get(/databases/$(database)/documents/arenaSeries/$(id)/registrations/$(uid)).data;
+      return record.status == 'approved' && record.fee == 0 && record.title == title;
+    }
+    match /arenaPlayerWorkspaces/{uid} {
+      allow read: if self(uid);
+      allow create: if self(uid) && approvedAddition(uid, [], request.resource.data);
+      allow update: if self(uid) && approvedAddition(uid, resource.data.get('joined', []), request.resource.data);
+    }
+    match /arenaPlayerWorkspaces/{uid}/joinRequests/{id} {
+      allow read, delete: if self(uid);
+      allow create, update: if self(uid) && request.resource.data.keys().hasOnly(['active'])
+        && getAfter(/databases/$(database)/documents/arenaSeries/$(id)/registrations/$(uid)).data.status == 'pending';
+    }
     function entries(workspace) {
       let joined = workspace.get('joined', []);
       return 'Crown Cup' in workspace.get('joinTimes', {}) ? joined : joined.removeAll(['Crown Cup']);
@@ -24,7 +46,21 @@ service cloud.firestore {
       allow create, update: if self(uid) && event in entries(getAfter(/databases/$(database)/documents/arenaPlayerWorkspaces/$(uid)).data)
         && request.resource.data.keys().hasOnly(['tag','bio','role','games','socials','entered','won','hosted','winnings','activity']);
     }
+    match /arenaWallets/{uid} { allow get: if self(uid) || admin(); allow list: if admin(); }
+    match /arenaSupportTickets/{id} {
+      allow read: if admin();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['uid','tag','subject','message','date']) &&
+        text(request.resource.data.tag,80) && text(request.resource.data.subject,160) &&
+        text(request.resource.data.message,5000) && text(request.resource.data.date,16);
+    }
+    match /arenaAccounts/{uid} {
+      allow read: if admin() || self(uid);
+      allow create, update: if self(uid) && request.resource.data.keys().hasOnly(['uid','email','joined'])
+        && request.resource.data.uid == uid && request.resource.data.email == request.auth.token.email;
+    }
     match /arenaPlayerProfiles/{uid} {
+      allow list: if admin();
       allow get: if self(uid) || (signedIn() && exists(/databases/$(database)/documents/arenaFollowers/$(request.auth.uid)/creators/$(uid)));
       allow create, update: if self(uid)
         && request.resource.data.keys().hasOnly(['tag','bio','role','games','socials','entered','won','hosted','winnings','activity','rosterVersion'])
@@ -34,7 +70,9 @@ service cloud.firestore {
         && request.resource.data.won is int && request.resource.data.hosted is int
         && request.resource.data.winnings is number;
     }
+    match /arenaAdmissionCounts/{id} { allow read, write: if admin(); }
     match /arenaAdmin/workspace { allow read, write: if admin(); }
+    match /arenaPublic/platform { allow get: if true; allow write: if admin(); }
     match /arenaPublic/featured { allow get: if true; allow write: if admin(); }
     match /arenaGameRequests/{uid} {
       allow read: if self(uid) || admin();
@@ -50,18 +88,49 @@ service cloud.firestore {
         && (kind == 'series' || (uid != target && shared(target)))
         && request.resource.data.keys().hasOnly(['active','since']) && request.resource.data.active == true;
     }
+    match /arenaHostProfiles/{uid} {
+      allow get: if true;
+      allow create, update: if self(uid) && request.resource.data.keys().hasOnly(['tag','bio'])
+        && text(request.resource.data.tag,80) && text(request.resource.data.bio,2000);
+    }
     match /arenaSeries/{id} {
-      allow read: if signedIn();
-      allow create: if self(request.resource.data.owner)
+      allow get: if true;
+      allow list: if true;
+      allow create: if self(request.resource.data.owner) && activeFor("status") && activeFor("hostStatus")
         && id == request.auth.uid + '_' + request.resource.data.source
         && request.resource.data.source.matches('^[a-zA-Z0-9-]{1,64}$')
-        && request.resource.data.keys().hasOnly(['owner','creator','source','title','game','bio','avatar','cover','firstDate','prizeFormat'])
+        && request.resource.data.keys().hasOnly(['owner','creator','source','title','game','bio','avatar','cover','prize','firstDate','prizeFormat','mode','format','fee','max','status'])
+        && request.resource.data.game in ['CODM','PUBG','Free Fire']
+        && ((request.resource.data.mode == 'Multiplayer' && request.resource.data.format in ['1v1','Team vs Team'])
+          || (request.resource.data.mode == 'Battle Royale' && request.resource.data.format in ['Single','Duo','Fill Squad']))
         && (!('prizeFormat' in request.resource.data) || request.resource.data.prizeFormat in ['Winner takes all','Top 3 finishers','Top 5 finishers'])
         && text(request.resource.data.title,120) && text(request.resource.data.game,100)
         && text(request.resource.data.creator,80) && text(request.resource.data.firstDate,40)
         && text(request.resource.data.bio,2000) && text(request.resource.data.avatar,240000) && text(request.resource.data.cover,240000);
+      function platformEvent() {
+        return id.matches('^(sample|admin)-.*') && !exists(/databases/$(database)/documents/arenaSeries/$(id));
+      }
+      function reviewer() { return (admin() && platformEvent()) || owner(id); }
+      allow update: if self(resource.data.owner) && resource.data.status == 'Published'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seats'])
+        && request.resource.data.seats == resource.data.get('seats',0) + 1 && request.resource.data.seats <= resource.data.max;
+      match /registrations/{uid} {
+        allow get: if self(uid) || reviewer();
+        allow list: if reviewer();
+        allow create: if self(uid) && activeFor("status") && request.resource.data.keys().hasOnly(['tag','title','fee','status'])
+          && request.resource.data.status == 'pending' && text(request.resource.data.tag,80)
+          && text(request.resource.data.title,120) && request.resource.data.fee is number && request.resource.data.fee == 0
+          && (platformEvent() || (get(/databases/$(database)/documents/arenaSeries/$(id)).data.owner != uid
+            && get(/databases/$(database)/documents/arenaSeries/$(id)).data.status == 'Published'
+            && get(/databases/$(database)/documents/arenaSeries/$(id)).data.title == request.resource.data.title
+            && get(/databases/$(database)/documents/arenaSeries/$(id)).data.fee == request.resource.data.fee));
+        allow update: if reviewer() && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['approved','declined'];
+      }
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       allow update: if self(resource.data.owner)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bio','avatar','cover'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bio','avatar','cover','fee','max','status','rounds','winner','prize','placements'])
         && text(request.resource.data.bio,2000) && text(request.resource.data.avatar,240000) && text(request.resource.data.cover,240000);
       match /editions/{edition} {
         allow read: if signedIn();

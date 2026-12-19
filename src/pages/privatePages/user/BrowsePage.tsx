@@ -3,11 +3,11 @@ import { ArrowUpRight, Search } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { events } from "@/lib/tournaments"
-import { games, statuses } from "./data"
+import { useTournamentCatalog } from "@/lib/tournament-catalog"
+import { games } from "./data"
 import { EventCard, type Props } from "./dashboard-parts"
 
-const filters = ["All", "Live Now", "Upcoming", "Past", "Free", "Paid", "Web3"]
+const filters = ["All", "Live Now", "Upcoming", "Past", "Free", "Paid"]
 
 export function Browse(props: Props) {
   const [params, setParams] = useSearchParams()
@@ -15,12 +15,12 @@ export function Browse(props: Props) {
   const game = params.get("game") ?? ""
   const filter = params.get("filter") ?? "All"
   const term = query.trim().toLowerCase()
-  const list = events.filter((event, index) =>
+  const { tournaments, loading, error } = useTournamentCatalog()
+  const list = tournaments.filter(event =>
     (!game || game === event.game) &&
     (event.title + " " + event.game).toLowerCase().includes(term) &&
-    (filter === "All" || filter === statuses[index] ||
-      (filter === "Free" && !event.fee) || (filter === "Paid" && event.fee > 0) ||
-      (filter === "Web3" && event.web3))
+    (filter === "All" || filter === event.status ||
+      (filter === "Free" && !event.fee) || (filter === "Paid" && event.fee > 0))
   )
 
   function update(key: string, value: string) {
@@ -56,7 +56,7 @@ export function Browse(props: Props) {
       </CardContent>
     </Card>
     <p className="browse-count" role="status">{list.length} {list.length === 1 ? "tournament" : "tournaments"}</p>
-    {list.length ? <div className="browse-grid">{list.map(event => <EventCard key={event.title} event={event} {...props}/>)}</div>
+    {loading || error ? <p role="status">{error || "Loading tournaments…"}</p> : list.length ? <div className="browse-grid">{list.map(event => <EventCard key={event.id} event={event} {...props}/>)}</div>
       : <Card className="browse-toolbar"><CardContent><h2>No tournaments match these filters.</h2>
         <Button variant="outline" onClick={() => setParams({}, {replace:true})}>Clear filters</Button>
       </CardContent></Card>}
