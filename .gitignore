@@ -67,6 +67,7 @@ ui-debug.log*
 # Firebase
 .firebase/
 .runtimeconfig.json
+serviceAccountKey.json
 # Uncomment the next line if you want each developer to use their own Firebase project
 # .firebaserc
 
