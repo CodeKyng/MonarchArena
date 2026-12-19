@@ -1,0 +1,23 @@
+.arena-matches { display:grid; gap:1rem }
+.arena-matches h1,.arena-matches h2 { margin:0 }
+.arena-matches [data-slot=tabs-list] { display:flex; width:max-content; max-width:100%; height:auto; padding:.3rem; gap:.2rem; background:#211827; border:1px solid #49384f; border-radius:1.5rem }
+.arena-matches button[data-slot=tabs-trigger] { background:transparent; color:#c7bacf; border:0; border-radius:1.25rem; padding:.5rem clamp(.45rem,2vw,1.1rem) }
+.arena-matches button[data-slot=tabs-trigger][aria-selected=true] { background:#50325f; color:white }
+.arena-matches [role=tabpanel]:not([hidden]) { display:grid; gap:.85rem; margin-top:.55rem }
+.arena-matches [data-slot=card] { background:#19141f; border:1px solid #403148; color:#f8f5ff; --card-spacing:clamp(1rem,2vw,1.5rem) }
+.arena-matches [data-slot=card].match-next { background:linear-gradient(110deg,#32203f,#1c1622 70%); border-inline-start:3px solid #d9b060 }
+.arena-matches [data-slot=card-content] { display:grid; gap:1rem; justify-items:start }
+.match-heading,.match-details { width:100% }
+.match-heading { display:flex; align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap }
+.arena-matches small,.match-details dt { font-size:.78rem; color:#cbbad2 }
+.match-details,.match-rounds { display:grid; grid-template-columns:1fr 1.2fr .6fr; gap:1rem }
+.match-details { margin:0; padding-top:.85rem; border-top:1px solid #43324b }
+.match-details dd { margin:.2rem 0 0; font-weight:600; overflow-wrap:anywhere }
+.match-result { padding:.25rem .75rem; border-radius:1rem; background:#4c2633; color:#ffccd6 }
+.match-result[data-result=Win] { background:#19382b; color:#c5f9d6 }
+.match-rounds { grid-template-columns:repeat(3,minmax(0,1fr)); width:100% }
+.match-rounds section,.match-rounds ol { display:grid; gap:.5rem }
+.match-rounds section { grid-template-rows:auto 1fr }
+.match-rounds ol { align-content:space-around }
+.match-rounds li { padding:.7rem; border:1px solid #4a3654; border-radius:.5rem; background:#221a29; overflow-wrap:anywhere }
+@media(max-width:600px) { .match-rounds { grid-template-columns:1fr } .match-details { gap:.5rem } }

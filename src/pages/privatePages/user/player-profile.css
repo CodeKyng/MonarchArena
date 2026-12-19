@@ -1,0 +1,55 @@
+.arena-player { width:min(100%,54rem); margin-inline:auto; overflow:hidden; border:1px solid #463557; border-radius:1.2rem; background:#17121e; color:#f9f5ff; overflow-wrap:anywhere }
+.player-cover { height:clamp(8rem,18vw,13rem); overflow:hidden; position:relative; background:repeating-linear-gradient(120deg,transparent 0 44px,#d6adff12 45px 46px),linear-gradient(110deg,#241533,#652fa4 58%,#2a1740); border-bottom:2px solid #bf9652 }
+.player-cover img { position:absolute; right:5%; top:50%; transform:translateY(-50%) rotate(8deg); width:clamp(8rem,22vw,16rem); opacity:.82 }
+.player-identity,.player-content { padding:1.4rem clamp(1rem,4vw,2rem) }
+.player-actions,.player-role,.player-actions a,.player-games,.player-games span { display:flex; align-items:center; gap:.55rem }
+.player-actions { flex-wrap:wrap; margin-bottom:.8rem }
+.player-monogram,.player-mini { display:grid; place-items:center; border-radius:35%; background:linear-gradient(135deg,#41235c,#241630); color:#ffe19c; font-weight:800 }
+.player-monogram { position:relative; margin:-3.4rem auto 0 0; width:5rem; height:5rem; border:4px solid #17121e; outline:1px solid #a87b44; font-size:1.65rem }
+.arena-player .player-identity h1 { margin:0; line-height:1.2 }
+.player-role { margin:.35rem 0 .75rem; color:#e9be6d }
+.player-identity .db-panel { padding:0; margin:1rem 0 0; border:0; box-shadow:none; background:none; display:flex; align-items:flex-start; flex-wrap:wrap; gap:1rem }
+.player-identity .db-panel h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.player-identity summary { cursor:pointer }
+.arena-player .player-views { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; margin:0 }
+.player-views button { flex:1; padding:.85rem; background:transparent; border:0; border-radius:0; color:#c6b9ce }
+.player-views button[aria-pressed=true] { color:#fff; box-shadow:inset 0 -3px #c593ff; background:#30213a }
+.player-content { min-height:10rem }
+.player-content h2 { font-size:1rem; margin:0 0 .65rem }
+.player-feed li { display:flex; gap:.9rem; padding:.95rem 0; border-bottom:1px solid #392b43 }
+.player-mini { width:2.6rem; height:2.6rem; flex:none }
+.player-feed time { margin-left:.65rem; font-size:.8rem; color:#c6b9ce }
+.player-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem }
+.player-stats dt { color:#c6b9ce }
+.player-stats dd { font-size:1.4rem; font-weight:700 }
+.player-games { flex-wrap:wrap; margin-bottom:1.4rem }
+.player-games span { border:1px solid #503961; border-radius:2rem; padding:.25rem .7rem }
+.tournament-profile .event-cover-photo { inset:0; width:100%; height:100%; transform:none; object-fit:cover; opacity:.85 }
+.tournament-profile .player-monogram img { width:100%; height:100%; border-radius:inherit; object-fit:cover }
+
+.tournament-profile .player-content { display:grid; align-content:start; gap:1rem }
+.tournament-profile .player-content h2 { margin:0 }
+.tournament-profile .player-content ul { display:grid; gap:.6rem }
+.tournament-profile .community-post { display:block; padding-block:1.1rem }
+.tournament-profile .community-post p { margin-block:.65rem 1rem }
+.tournament-profile .player-identity > p + p { margin-top:.6rem }
+
+
+.tournament-profile { padding:clamp(.75rem,2.5vw,1.5rem); box-sizing:border-box }
+.arena-player .player-actions { justify-content:space-between; gap:1rem }
+.arena-player .player-monogram { margin-right:0 }
+.arena-player .player-views { display:flex; justify-content:space-between; gap:clamp(.5rem,2vw,1.25rem) }
+.arena-player .player-views button { min-width:0; padding-inline:.4rem }
+.member-profile .player-actions,
+.member-profile .player-views { justify-content:space-evenly }
+.member-profile .player-views button { flex:0 1 auto; padding-inline:clamp(.75rem,3vw,1.75rem) }
+
+
+.arena-player.member-profile { padding:0; gap:0; background:#17121e; color:#f9f5ff }
+.member-profile .player-views { width:100%; height:auto; padding:.35rem .6rem; gap:.5rem; background:#201826 }
+.member-profile .player-views button { height:auto; border:0; background:transparent; padding:.65rem clamp(.65rem,3vw,1.75rem) }
+.member-profile .player-views button[aria-selected=true] { color:white; background:#42294f; box-shadow:inset 0 -2px #cf9dec }
+.member-profile .profile-stat { padding:1rem; background:#251c2c; border-radius:.75rem }
+.member-profile .profile-about { padding:0 }
+.arena-modal .db-chips input[type=checkbox] { width:auto }
+

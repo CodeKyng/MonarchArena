@@ -1,0 +1,17 @@
+.admin-overview,.admin-metrics,.admin-insights { display:grid; gap:1rem; min-width:0 }
+.admin-overview h2 { margin:0 }
+.admin-overview [data-slot=card] { min-width:0; background:#19151f; border:1px solid #403347; color:#f5f1fa; --card-spacing:clamp(1rem,2vw,1.5rem) }
+.admin-metrics { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.admin-metrics [data-slot=card-content] { display:grid; grid-template-columns:1fr auto; align-items:start; gap:.5rem; font-variant-numeric:tabular-nums }
+.admin-metrics span { font-size:.82rem; color:#cfbfd7 }
+.admin-metrics svg { color:#d4aa66 }
+.admin-metrics strong { grid-column:1/-1; font-size:clamp(1.3rem,2.4vw,2rem); overflow-wrap:anywhere }
+.admin-insights { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) }
+.signup-bars { margin:0; padding:0; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.4rem; align-items:end }
+.signup-bars li { display:grid; justify-items:center; gap:.4rem; font-size:.8rem }
+.signup-bars li span { width:min(100%,2.25rem); background:linear-gradient(#ba87dd,#70468f); border-radius:4px 4px 0 0 }
+.signup-bars li:last-child span { background:linear-gradient(#f2cf87,#aa8145) }
+.admin-activity { display:grid; gap:.75rem }
+.admin-activity li { display:flex; gap:.75rem; align-items:baseline; color:#ddcfdf }
+.admin-activity svg { flex:none; color:#bf91dc }
+@media(max-width:850px){.admin-insights{grid-template-columns:1fr}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

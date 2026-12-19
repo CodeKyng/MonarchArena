@@ -1,0 +1,27 @@
+.arena-ranking { display:grid; gap:1.25rem; min-width:0 }
+.arena-ranking h1,.arena-ranking h2 { margin:0 }
+.arena-ranking [data-slot=card] { min-width:0; --card-spacing:clamp(1rem,2vw,1.5rem); color:#f8f5ff; background:#19141f; border:1px solid #47354f }
+.arena-ranking .rank-summary { background:linear-gradient(110deg,#392348,#201926 75%); border-top:2px solid #c9a052 }
+.rank-summary [data-slot=card-content] { display:grid; gap:1.25rem }
+.rank-identity,.rank-identity>div,.rank-identity dl,.rank-controls,.rank-controls>div,.rank-name,.rank-place { display:flex; align-items:center; gap:.65rem }
+.rank-identity,.rank-controls { justify-content:space-between; flex-wrap:wrap }
+.rank-identity>div svg { color:#ffd87c }
+.rank-identity h2 { font-size:clamp(1.6rem,3vw,2.5rem); letter-spacing:-.045em }
+.rank-identity dl { gap:clamp(1rem,3vw,2rem); margin:0 }
+.rank-identity dt,.rank-next { color:#cbbbd4; font-size:.8rem }
+.rank-identity dd { margin:0; font-weight:700; font-size:1.3rem }
+.rank-next { margin-left:auto }
+.rank-summary [data-slot=progress-track] { height:.45rem; background:#493a53 }
+.rank-summary [data-slot=progress-indicator] { background:linear-gradient(90deg,#9163d8,#d4b2ff) }
+.rank-path { display:flex; flex-wrap:wrap; gap:.45rem }
+.rank-path li,.rank-name>span:first-child { background:#271f30; color:#d3c6dc; border-radius:.4rem; padding:.3rem .65rem }
+.rank-path li { display:inline-flex; align-items:center; gap:.3rem }
+.rank-path li[aria-current=step] { background:#49305b; color:#f1d9ff; outline:1px solid #825e95 }
+.rank-controls { margin-bottom:1rem }
+.rank-controls>div { flex-wrap:wrap; gap:.35rem }
+.rank-controls button[aria-pressed=true] { background:#4b2e60; color:#f4e3ff; border-color:#85559d }
+.arena-ranking table { width:100%; min-width:34rem; font-variant-numeric:tabular-nums }
+.arena-ranking :is(th,td):nth-child(n+3) { text-align:right }
+.rank-place[data-place="1"] { color:#ffda82 }
+.rank-place[data-place="2"] { color:#ccd1df }
+.rank-place[data-place="3"] { color:#e5b394 }

@@ -10,24 +10,10 @@
   min-height: 100svh;
   font-family: "Geist Variable", sans-serif;
 }
-.ad {
-  display: grid;
-  grid-template-columns: 218px minmax(0, 1fr);
-}
-.ad aside {
-  position: sticky;
-  height: 100svh;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  background: linear-gradient(170deg, #1d1627, #120f19 58%);
-  border-right: 1px solid var(--border);
-  padding: 24px 13px;
-}
+.ad { display:flex }
 .ad-brand,
 .ad-person,
 .ad-identity,
-.ad nav a,
 .ad header,
 .ad header form,
 .ad-tools,
@@ -65,27 +51,6 @@
 .ad label {
   color: var(--muted);
 }
-.ad nav {
-  display: grid;
-  gap: 5px;
-}
-.ad nav a {
-  padding: 11px 13px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #c5bbce;
-  border-radius: 8px;
-  transition: background 0.18s;
-}
-.ad nav a:hover {
-  background: #241e2c;
-}
-.ad nav a.active {
-  background: linear-gradient(100deg, #422464, #2a1c39);
-  box-shadow: inset 3px 0 #af77ff;
-  color: white;
-}
-.ad nav svg,
 .ad header svg,
 .ad-path svg,
 .ad-feed svg {
@@ -296,7 +261,7 @@
 .ad-tabs {
   margin: 14px 0;
 }
-.ad button,
+.ad button:not([data-sidebar]),
 .ad input,
 .ad select,
 .ad textarea {
@@ -457,26 +422,6 @@
   }
 }
 @media (max-width: 700px) {
-  .ad {
-    display: block;
-  }
-  .ad .ad-menu {
-    display: block;
-  }
-  .ad aside {
-    display: none;
-  }
-  .ad aside.expanded {
-    display: flex;
-    position: fixed;
-    z-index: 10;
-    top: 62px;
-    bottom: 0;
-    left: 0;
-    height: calc(100svh - 62px);
-    width: 210px;
-    box-shadow: 12px 0 36px #0009;
-  }
   .ad header {
     position: sticky;
     top: 0;

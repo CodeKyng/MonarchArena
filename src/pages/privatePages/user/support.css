@@ -1,0 +1,19 @@
+.arena-support { display:grid; gap:1.25rem }
+.arena-support h1,.arena-support p { margin:0 }
+.support-grid { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:1rem; align-items:start }
+.arena-support [data-slot=card] { background:#19141f; border:1px solid #44344d; color:#f8f5ff; --card-spacing:clamp(1rem,2vw,1.5rem) }
+.arena-support [data-slot=card-title] { display:flex; align-items:center; gap:.65rem }
+.arena-support [data-slot=card-title] svg { width:1.15rem; color:#e8bf77 }
+.arena-support button[data-slot=accordion-trigger] { width:100%; justify-content:space-between; text-align:left; padding:.9rem 0; background:transparent; border:0 }
+.arena-support [data-slot=accordion-content] { color:#d2c6db }
+.support-form,.support-form label,.support-account { display:grid; gap:.65rem }
+.support-form { gap:1rem }
+.support-form button { justify-self:start }
+.support-form small,.support-form [role=status],.support-account p { color:#cebed5 }
+.support-pref,.support-account>div { display:flex; align-items:center; gap:.75rem }
+.support-pref { justify-content:space-between; padding:.75rem 0 }
+.support-pref + .support-pref { border-top:1px solid #413147 }
+.arena-support .support-pref [role=switch] { padding:0; border-radius:1rem; background:#4c4254 }
+.arena-support .support-pref [role=switch][aria-checked=true] { background:#8253ad }
+.support-account>div { flex-wrap:wrap }
+@media(max-width:850px) { .support-grid { grid-template-columns:minmax(0,1fr) } }

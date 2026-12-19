@@ -1,0 +1,28 @@
+.arena-browse { display:grid; gap:1rem }
+.browse-heading,.browse-filters { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem }
+.browse-heading { justify-content:space-between }
+.browse-heading h1 { margin:0 }
+.arena-browse .browse-toolbar,.arena-event [data-slot=card] { background:#19141f; color:#f8f5ff; border:1px solid #3e304a }
+.browse-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(9rem,.35fr); gap:.8rem }
+.browse-search { position:relative }
+.browse-search svg { position:absolute; left:.85rem; top:50%; transform:translateY(-50%); color:#baa7ca }
+.browse-search input { width:100%; min-height:2.6rem; padding-left:2.5rem }
+.browse-fields select { min-width:0 }
+.browse-filters { margin-top:1rem }
+.browse-filters button[aria-pressed=true] { background:#47265c; color:#efddff; border-color:#8652a5 }
+.browse-count { color:#c7bbce; font-size:.85rem }
+.browse-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem }
+.arena-event [data-slot=card] { height:100%; padding:0; gap:0; transition:border-color .2s ease }
+.arena-event:focus-within [data-slot=card],.arena-event:hover [data-slot=card] { border-color:#9163a9 }
+.arena-event-art { position:relative; background:linear-gradient(120deg,#36213f,#181020); aspect-ratio:2.25; overflow:hidden }
+.arena-event-art img { width:100%; height:100%; object-fit:cover }
+.arena-event-art span { position:absolute; top:.7rem; left:.7rem; padding:.2rem .6rem; border-radius:1rem; background:#201627ed; color:#f0dcff; font-size:.75rem; font-weight:650 }
+.arena-event-art span[data-live=true] { color:#cbffe0; background:#0b3529ed }
+.arena-event .arena-event-body { display:flex; flex-direction:column; gap:1rem; flex:1; padding:1rem }
+.arena-event-body small,.arena-event-body dt { color:#c6b5d1; font-size:.76rem }
+.arena-event-body h3 { margin:.15rem 0 0; font-size:1.1rem }
+.arena-event-body dl { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; margin:0 0 auto }
+.arena-event-body dd { margin:.15rem 0 0; font-weight:600 }
+.arena-event-prize { color:#ffda82 }
+.db .arena-event button.arena-register { width:100%; background:#55316e; color:#fff; border-color:#79558d }
+@media(max-width:550px) { .browse-fields {grid-template-columns:1fr} }

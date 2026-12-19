@@ -1,0 +1,12 @@
+.admin-hosts,.admin-host-stats,.admin-host-details { display:grid; gap:1rem; min-width:0 }
+.admin-host-stats { grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)) }
+.admin-hosts [data-slot=card] { min-width:0; color:#f5f1fa; background:#19151f; border:1px solid #423549 }
+.admin-host-stats [data-slot=card-content] { display:grid; grid-template-columns:1fr auto; gap:.5rem }
+.admin-host-stats strong { font-size:1.65rem; font-variant-numeric:tabular-nums }
+.admin-host-stats svg { color:#dfb86e }
+.admin-host-actions,.admin-host-filters { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem }
+.admin-host-filters button[aria-pressed=true] { background:#49295e; border-color:#865ca1; color:white }
+.admin-host-details dl { display:flex; gap:2rem; flex-wrap:wrap }
+.admin-host-details dt { font-size:.8rem; color:#cabbd0 }
+.admin-host-details dd,.admin-host-details h3 { font-weight:650 }
+.admin-host-details ul { display:grid; gap:.6rem; margin-top:.4rem }

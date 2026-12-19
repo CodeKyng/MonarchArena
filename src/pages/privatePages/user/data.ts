@@ -23,6 +23,8 @@ export const names = [
 ]
 export const season = "Season 2 starts Friday - Double XP"
 export interface Hosted {
+  rounds?: { players: string[]; victors: string[] }[]
+  placements?: {player: string; amount: number}[]
   prizeFormat?: string
   id: string
   title: string
@@ -52,7 +54,7 @@ export const initial = {
   role: "Combatant",
   games: ["FC 26", "Chess"],
   socials: ["", "", "", ""],
-  joined: ["Crown Cup"],
+  joined: [] as string[],
   joinTimes: {} as Record<string, number>,
   checked: [] as string[],
   balance: 45000,
@@ -104,6 +106,18 @@ export const initial = {
   ] as Hosted[],
 }
 export type Player = typeof initial
-export type Edit = (changes: Partial<Player>) => void
+export type Edit = (changes: Partial<Player>) => Promise<boolean>
 export const today = () =>
   new Date().toLocaleDateString("en-GB", { month: "short", day: "numeric" })
+
+export const playedTournaments = (p: Player) => p.joined.filter(title =>
+  title !== "Crown Cup" || !!p.joinTimes?.[title])
+
+export const seasonRank = {
+  tier: "Adventurer",
+  position: 12,
+  xp: 650,
+  nextTierXP: 1000,
+  wins: 18,
+  points: 1250,
+}

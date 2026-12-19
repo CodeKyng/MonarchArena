@@ -1,0 +1,25 @@
+.arena-overview { display:grid; gap:1.5rem; }
+.arena-overview h1 { overflow-wrap:anywhere; margin:0; }
+.overview-board { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:1rem; }
+.arena-overview [data-slot=card] { --card-spacing:clamp(1rem,2.4vw,1.65rem); color:#f8f5ff; border:1px solid #3c3048; background:#19141f; }
+.arena-overview [data-slot=card-title] { display:flex; align-items:center; gap:.65rem; color:#d6c9e2; }
+.arena-overview [data-slot=card-title] svg { width:1.15rem; color:#e7bb65; }
+.arena-overview .overview-rank { position:relative; isolation:isolate; justify-content:space-between; min-height:14rem; background:radial-gradient(ellipse at 84% 40%,#64409a,transparent 60%),linear-gradient(115deg,#21142c,#39234e); }
+.overview-rank img { position:absolute; z-index:-1; width:clamp(5rem,14vw,12rem); right:5%; top:4%; opacity:.66; }
+.overview-rank strong,.overview-prizes strong { font-size:clamp(1.75rem,3.4vw,2.85rem); letter-spacing:-.055em; line-height:1.15; }
+.overview-xp { margin-top:1.25rem; }
+.overview-xp div,.overview-section-heading,.overview-prizes [data-slot=card-content] { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+.overview-xp span { color:#e3d6ed; font-size:.8rem; }
+.overview-xp progress { width:100%; height:.5rem; accent-color:#d0a0ff; }
+.overview-match { grid-column:2; grid-row:1 / 3; justify-content:center; }
+.overview-match [data-slot=card-content] { display:grid; justify-items:start; gap:.8rem; }
+.overview-match h2,.overview-section-heading h2 { margin:0; }
+.overview-match p { margin:0; color:#cec3d5; }
+.overview-time,.overview-prizes a { display:inline-flex; align-items:center; gap:.4rem; }
+.overview-prizes strong { font-size:1.8rem; color:#ffda82; }
+.overview-prizes a { color:#dfc8ff; }
+.overview-section-heading { margin-bottom:.85rem; }
+@media(max-width:800px) {
+  .overview-board { grid-template-columns:1fr; }
+  .overview-match { grid-row:auto; grid-column:auto; }
+}

@@ -11,10 +11,23 @@ service cloud.firestore {
 
     // User workspace includes personal simulation data. It is never a payment ledger.
     match /arenaPlayerWorkspaces/{uid} { allow read, write: if self(uid); }
+    function entries(workspace) {
+      let joined = workspace.get('joined', []);
+      return 'Crown Cup' in workspace.get('joinTimes', {}) ? joined : joined.removeAll(['Crown Cup']);
+    }
+    function shared(uid) {
+      return entries(get(/databases/$(database)/documents/arenaPlayerWorkspaces/$(request.auth.uid)).data)
+        .hasAny(entries(get(/databases/$(database)/documents/arenaPlayerWorkspaces/$(uid)).data));
+    }
+    match /arenaRosters/{event}/players/{uid} {
+      allow read: if signedIn() && event in entries(get(/databases/$(database)/documents/arenaPlayerWorkspaces/$(request.auth.uid)).data);
+      allow create, update: if self(uid) && event in entries(getAfter(/databases/$(database)/documents/arenaPlayerWorkspaces/$(uid)).data)
+        && request.resource.data.keys().hasOnly(['tag','bio','role','games','socials','entered','won','hosted','winnings','activity']);
+    }
     match /arenaPlayerProfiles/{uid} {
-      allow read: if signedIn();
+      allow get: if self(uid) || (signedIn() && exists(/databases/$(database)/documents/arenaFollowers/$(request.auth.uid)/creators/$(uid)));
       allow create, update: if self(uid)
-        && request.resource.data.keys().hasOnly(['tag','bio','role','games','socials','entered','won','hosted','winnings','activity'])
+        && request.resource.data.keys().hasOnly(['tag','bio','role','games','socials','entered','won','hosted','winnings','activity','rosterVersion'])
         && request.resource.data.tag is string && request.resource.data.bio is string
         && request.resource.data.role is string && request.resource.data.games is list
         && request.resource.data.socials is list && request.resource.data.entered is int
@@ -34,6 +47,7 @@ service cloud.firestore {
     match /arenaFollowers/{uid}/{kind}/{target} {
       allow read, delete: if self(uid) && kind in ['series','creators'];
       allow create, update: if self(uid) && kind in ['series','creators']
+        && (kind == 'series' || (uid != target && shared(target)))
         && request.resource.data.keys().hasOnly(['active','since']) && request.resource.data.active == true;
     }
     match /arenaSeries/{id} {

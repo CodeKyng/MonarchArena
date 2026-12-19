@@ -34,23 +34,26 @@ export function useDocument<T>(path: string) {
     error: current?.error ?? "",
   }
 }
-export function useRecords<T>(path: string) {
+export function useRecords<T>(path: string, confirmedOnly = false) {
   const [snapshot, save] = useState<Snapshot<Record<string, T>>>()
   useEffect(() => {
     if (!database || !path) return
     return onSnapshot(
       collectionAt(path),
-      (snap) =>
+      { includeMetadataChanges: confirmedOnly },
+      (snap) => {
+        if (confirmedOnly && (snap.metadata.hasPendingWrites || snap.metadata.fromCache)) return
         save({
           path,
           value: Object.fromEntries(
             snap.docs.map((d) => [d.id, d.data() as DocumentData as T])
           ),
           error: "",
-        }),
+        })
+      },
       (e) => save({ path, value: {}, error: e.message })
     )
-  }, [path])
+  }, [path, confirmedOnly])
   const current = snapshot?.path === path ? snapshot : undefined
   return {
     records: current?.value ?? {},

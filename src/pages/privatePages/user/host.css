@@ -1,0 +1,17 @@
+.arena-host,.host-management { display:grid; gap:1rem; min-width:0 }
+.host-heading,.host-line,.host-fields { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem }
+.host-heading { justify-content:space-between }
+.arena-host h1,.arena-host p { margin:0 }
+.host-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.75rem }
+.arena-host [data-slot=card] { min-width:0; background:#19141f; color:#f8f5ff; border:1px solid #423149 }
+.host-stats [data-slot=card-content] { display:grid; grid-template-columns:1fr auto; gap:.5rem }
+.host-stats svg { grid-column:2; grid-row:1/3; color:#e6bd67 }
+.host-stats strong { font-size:1.65rem; font-variant-numeric:tabular-nums }
+.host-search { display:flex; align-items:center; gap:.65rem; max-width:27rem; margin-bottom:1rem }
+.host-fields label { flex:1 1 6rem; min-width:0 }
+.host-management { justify-items:start }
+.host-management section { width:100%; display:grid; gap:.65rem; justify-items:start; border-top:1px solid #423149; padding-top:1rem }
+.host-round,.host-management form { display:grid; gap:.65rem; width:100% }
+.host-round { padding:.75rem; border-radius:.6rem; background:#251b2c }
+.host-line strong { color:#e1c6ff }
+.host-management [role=alert] { color:#ffbecc }

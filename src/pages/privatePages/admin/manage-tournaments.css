@@ -1,0 +1,10 @@
+.manage-tourneys { display:grid; gap:1rem; min-width:0 }
+.manage-tourneys [data-slot=card] { min-width:0; background:#19151f; color:#f5f1fa; border:1px solid #423549 }
+.tourneys-filters { display:grid; grid-template-columns:minmax(12rem,2fr) repeat(2,minmax(8rem,1fr)); gap:.85rem }
+.tourneys-filters label { display:grid; gap:.35rem; font-size:.85rem }
+.tourneys-filters label div { position:relative }
+.tourneys-filters label svg { position:absolute; top:50%; left:.75rem; transform:translateY(-50%) }
+.tourneys-filters input { width:100%; padding-left:2.25rem }
+.tourneys-actions { display:flex; flex-wrap:wrap; gap:.4rem; min-width:11rem }
+.tourneys-star { display:inline-block; color:#f6cd7b; width:1rem; margin-left:.4rem; vertical-align:middle }
+@media(max-width:800px) { .tourneys-filters {grid-template-columns:repeat(2,minmax(0,1fr))}.tourneys-filters label:first-child{grid-column:1/-1} }

@@ -42,7 +42,7 @@ export const samples: Record<string, Series> = Object.fromEntries(
   ])
 )
 export const hostedId = (uid: string, id: string) => uid + "_" + id
-export async function publishPage(h: Hosted, creator: string) {
+export async function publishPage(h: Hosted, creator: string, createInWorkspace?: Hosted[]) {
   const uid = auth?.currentUser?.uid
   if (!uid) throw Error("Sign in to publish.")
   const id = hostedId(uid, h.id)
@@ -62,6 +62,14 @@ export async function publishPage(h: Hosted, creator: string) {
   const ref = documentAt("arenaSeries/" + id)
   await runTransaction(database, async (tx) => {
     const doc = await tx.get(ref)
+    if (createInWorkspace) {
+      const workspaceRef = documentAt("arenaPlayerWorkspaces/" + uid)
+      const workspace = await tx.get(workspaceRef)
+      const hosted: Hosted[] = workspace.data()?.hosted ?? createInWorkspace
+      if (!hosted.some(entry => entry.id === h.id)) {
+        tx.set(workspaceRef, {hosted: [h, ...hosted]}, {merge: true})
+      }
+    }
     if (!doc.exists()) tx.set(ref, series)
   })
   return id

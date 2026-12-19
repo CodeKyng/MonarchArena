@@ -1,0 +1,21 @@
+.arena-wallet,.wallet-board,.wallet-metrics { display:grid; gap:1rem; min-width:0 }
+.arena-wallet h1,.arena-wallet p { margin:0 }
+.wallet-board { grid-template-columns:minmax(0,1.5fr) minmax(13rem,1fr) }
+.arena-wallet [data-slot=card] { min-width:0; background:#19141f; color:#f8f5ff; border:1px solid #403248; --card-spacing:clamp(1rem,2.3vw,1.65rem) }
+.arena-wallet [data-slot=card-title],.wallet-metrics [data-slot=card-content],.wallet-actions { display:flex; align-items:center; gap:.75rem }
+.arena-wallet [data-slot=card-title] svg,.wallet-metrics svg { width:1.2rem; color:#eac77f }
+.arena-wallet .wallet-balance { justify-content:space-between; background:radial-gradient(ellipse at top right,#583368,transparent 72%),#25182f; border-top:2px solid #d4ac65 }
+.wallet-balance strong { display:block; font-size:clamp(2rem,5vw,3.8rem); letter-spacing:-.055em; overflow-wrap:anywhere }
+.wallet-actions { flex-wrap:wrap; margin-top:1rem }
+.wallet-balance .wallet-actions button:first-child { background:#f5ce79; color:#291b0d }
+.wallet-metrics { gap:.5rem }
+.wallet-metrics [data-slot=card] { padding-block:.65rem }
+.wallet-metrics b { display:block; font-size:1.15rem; font-variant-numeric:tabular-nums }
+.wallet-metrics span { color:#cbbbd4; font-size:.8rem }
+.wallet-methods { display:grid; gap:.45rem; overflow-wrap:anywhere }
+.wallet-reference { max-width:22rem; white-space:normal; overflow-wrap:anywhere }
+.wallet-amount { font-variant-numeric:tabular-nums }
+.wallet-status { padding:.2rem .55rem; border-radius:1rem; background:#382f41 }
+.wallet-status[data-status=Paid] { color:#b5eccb; background:#1c3629 }
+.wallet-status[data-status=Pending] { color:#ffe1a6; background:#433322 }
+@media(max-width:700px) { .wallet-board { grid-template-columns:1fr } }

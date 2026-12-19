@@ -3,7 +3,7 @@ import { TournamentLink } from "@/components/TournamentLink"
 import { useState } from "react"
 import { Badge, Filter, Grid, Select, Table } from "./ui"
 import { money, ranks, reportTypes, today } from "./model"
-import type { Props } from "./PeopleEvents"
+import type { Props } from "./admin-page-types"
 export function feeTotal(s: Props["s"]) {
   return (
     2450000 +

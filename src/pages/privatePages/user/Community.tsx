@@ -1,9 +1,11 @@
+import { useOpponents } from "./Opponents"
+import "./player-profile.css"
 import { GamerTag } from "@/components/GamerTag"
 import { Connections } from "./Social"
 import { seriesFor, type TournamentRef } from "@/components/TournamentLink"
 import type { Hosted } from "./data"
 import { useEffect, useState, type FormEvent } from "react"
-import { Link, useParams } from "react-router"
+import { Link, useParams, useSearchParams } from "react-router"
 import { addDoc, setDoc, deleteDoc, updateDoc } from "@firebase/firestore"
 import {
   database,
@@ -77,77 +79,6 @@ export function Follow({ kind, id }: { kind: "series" | "creators"; id: string }
     </span>
   )
 }
-export function Directory() {
-  const user = useSession()!
-  const [view, choose] = useState("All"),
-    [query, search] = useState("")
-  const series = useRecords<Series>("arenaSeries")
-  const seriesFollows = useRecords<{ active: boolean }>(
-    "arenaFollowers/" + user.uid + "/series"
-  )
-  const creatorFollows = useRecords<{ active: boolean }>(
-    "arenaFollowers/" + user.uid + "/creators"
-  )
-  const list = Object.entries({ ...samples, ...series.records }).filter(
-    ([id, s]) =>
-      (s.title + " " + s.game + " " + s.creator)
-        .toLowerCase()
-        .includes(query.toLowerCase()) &&
-      (view === "All" ||
-        (view === "My pages" && s.owner === user.uid) ||
-        (view === "Following" &&
-          (seriesFollows.records[id] || creatorFollows.records[s.owner])))
-  )
-  return (
-    <>
-      <h1>Tournament pages</h1>
-      <div className="db-line">
-        <input
-          aria-label="Search tournament pages"
-          placeholder="Tournament, game or creator"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-      </div>
-      <div className="db-tabs">
-        {["All", "Following", "My pages"].map((v) => (
-          <button key={v} aria-pressed={view === v} onClick={() => choose(v)}>
-            {v}
-          </button>
-        ))}
-      </div>
-      {(series.error || seriesFollows.error || creatorFollows.error) && (
-        <p role="alert">
-          {series.error || seriesFollows.error || creatorFollows.error}
-        </p>
-      )}
-      {!database && (
-        <p>
-          Sample pages · Connect the community database to publish and follow.
-        </p>
-      )}
-      <div className="db-grid">
-        {list.map(([id, s]) => (
-          <article key={id} className="db-event">
-            <div>{s.cover && <img src={s.cover} alt="" />}</div>
-            <section>
-              <small>{s.game}</small>
-              <h3><Link to={href(id)}>{s.title}</Link></h3>
-              <p>By <GamerTag tag={s.creator} uid={s.owner}/></p>
-            </section>
-          </article>
-        ))}
-      </div>
-      {!list.length && (
-        <p>
-          {series.loading
-            ? "Loading pages…"
-            : "No tournament pages in this view."}
-        </p>
-      )}
-    </>
-  )
-}
 function Vote({ series, post }: { series: string; post: string }) {
   const uid = useSession()!.uid,
     path = "arenaSeries/" + series + "/posts/" + post + "/votes"
@@ -203,13 +134,51 @@ async function photo(file: File, max: number) {
     image.close()
   }
 }
+function ParticipantProfiles({ title, joined }: { title: string; joined: boolean }) {
+  const roster = useRecords<{tag: string}>(joined ? "arenaRosters/" + title + "/players" : "")
+  if (!joined) return <p>Join this tournament to view participant profiles.</p>
+  if (roster.loading || roster.error) return <p role="status">{roster.error || "Loading participants…"}</p>
+  return <ul className="grid gap-3">{Object.entries(roster.records)
+    .sort(([,a], [,b]) => a.tag.localeCompare(b.tag))
+    .map(([uid, player]) => <li key={uid}>
+      <Link className="tournament-link" to={"/dashboard/players/" + encodeURIComponent(uid)}>
+        {player.tag} <span aria-hidden="true">↗</span>
+      </Link>
+    </li>)}</ul>
+}
+
 function PageContent({ id, s }: { id: string; s: Series }) {
   const uid = useSession()!.uid,
     isOwner = uid === s.owner && s.source !== "sample"
+  const { records: opponents } = useOpponents()
+  const [tab, setTab] = useState("Activity")
   const [editing, edit] = useState(false)
   const action = useAction()
   const posts = useRecords<Post>("arenaSeries/" + id + "/posts"),
     editions = useRecords<Edition>("arenaSeries/" + id + "/editions")
+  const [params] = useSearchParams()
+  const joined = !!opponents[uid]?.activity?.some(e => e.title === s.title)
+  const creatorFollow = useDocument<{active: boolean}>(!isOwner && s.source !== "sample"
+    ? "arenaFollowers/" + uid + "/creators/" + s.owner : "")
+  const creatorPath = isOwner ? "/dashboard/profile" : opponents[s.owner] || creatorFollow.value?.active
+    ? "/dashboard/players/" + encodeURIComponent(s.owner) : href(id) + "?view=creator"
+  if (params.get("view") === "participants") return (
+    <section className="db-panel">
+      <Link className="tournament-link" to={href(id)}>← {s.title}</Link>
+      <h1>Participant profiles</h1>
+      <ParticipantProfiles title={s.title} joined={joined}/>
+    </section>
+  )
+  if (params.get("view") === "creator") return (
+    <article className="arena-player tournament-profile">
+      <div className="player-cover" aria-hidden="true"><img src="/monarch-crest.png" alt=""/></div>
+      <header className="player-identity">
+        <div className="player-actions"><span className="player-monogram">{Array.from(s.creator).slice(0, 2).join("").toUpperCase()}</span></div>
+        <h1>{s.creator}</h1><p className="player-role">Tournament organizer</p>
+      </header>
+      <section className="player-content"><h2>Hosting</h2><Link className="tournament-link" to={href(id)}>{s.title}</Link></section>
+    </article>
+  )
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -231,35 +200,29 @@ function PageContent({ id, s }: { id: string; s: Series }) {
       <Link className="db-action" to="/dashboard/community">
         ← Tournament pages
       </Link>
-      <section className="community-cover">
-        {s.cover && <img className="community-art" src={s.cover} alt="" />}
-        <div>
-          {s.avatar ? (
-            <img
-              className="community-avatar"
-              src={s.avatar}
-              alt="Tournament profile"
-            />
-          ) : (
-            <Crown />
-          )}
-          <small>{s.game}</small>
-          <h1>{s.title}</h1>
-          <p>Hosted by <GamerTag tag={s.creator} uid={s.source === "sample" && s.creator !== "MonarchArena" ? undefined : s.owner}/></p>
-          {s.prizeFormat && <p>Prize format: {s.prizeFormat}</p>}
-        </div>
-      </section>
-      <div className="db-line">
-        <Follow kind="series" id={id} />
-        {!isOwner && <Follow kind="creators" id={s.owner} />}
-        {isOwner && (
-          <button onClick={() => edit(!editing)}>
-            {editing ? "Cancel editing" : "Edit tournament page"}
-          </button>
-        )}
-      </div>
-      <Connections key={id} kind="series" id={id}/>
-      <section className="db-panel">
+      <article className="arena-player tournament-profile">
+        <header className="player-mast">
+          <div className="player-cover">{s.cover ? <img className="event-cover-photo" src={s.cover} alt=""/> : <img src="/monarch-crest.png" alt=""/>}</div>
+          <div className="player-identity">
+            <div className="player-actions">
+              <span className="player-monogram">{s.avatar ? <img src={s.avatar} alt=""/> : <Crown/>}</span>
+              <Follow kind="series" id={id}/>
+              {isOwner && <button onClick={() => {setTab("About"); edit(!editing)}}>{editing ? "Cancel editing" : "Edit tournament"}</button>}
+            </div>
+            <h1>{s.title}</h1><span className="player-role">{s.game}</span>
+            <p>Hosted by <Link className="tournament-link" to={creatorPath}>{s.creator}</Link></p>
+            <div className="flex flex-wrap gap-3 my-3">
+              <Link className="db-action" to={creatorPath}>View creator profile</Link>
+              <Link className="db-action" to={href(id) + "?view=participants"}>View participants</Link>
+            </div>
+            {s.prizeFormat && <p>Prize format: {s.prizeFormat}</p>}
+            {!isOwner && opponents[s.owner] && <Follow kind="creators" id={s.owner}/>}
+            <Connections kind="series" id={id}/>
+          </div>
+        </header>
+        <nav className="player-views" aria-label="Tournament sections">{["Activity", "Games", "About"].map(item =>
+          <button type="button" key={item} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}</nav>
+        {tab === "About" && <section className="player-content">
         <h2>About the tournament</h2>
         {editing ? (
           <form className="db-form" onSubmit={save}>
@@ -282,8 +245,8 @@ function PageContent({ id, s }: { id: string; s: Series }) {
         ) : (
           <p>{s.bio || "The creator has not added a description yet."}</p>
         )}
-      </section>
-      <section className="db-panel">
+      </section>}
+      {tab === "Games" && <section className="player-content">
         <h2>Hosted games {editions.loading || editions.error ? "" : "· " + (1 + Object.keys(editions.records).length)}</h2>
         <ul>
           {[
@@ -332,8 +295,10 @@ function PageContent({ id, s }: { id: string; s: Series }) {
             </form>
           </details>
         )}
-      </section>
-      <section className="db-panel">
+        <h2>Participants</h2>
+        <ParticipantProfiles title={s.title} joined={joined}/>
+      </section>}
+      {tab === "Activity" && <section className="player-content">
         <h2>Creator posts</h2>
         {isOwner && (
           <form
@@ -363,7 +328,7 @@ function PageContent({ id, s }: { id: string; s: Series }) {
           .sort(([, a], [, b]) => b.time - a.time)
           .map(([k, v]) => (
             <article className="community-post" key={k}>
-              <GamerTag tag={s.creator} uid={s.owner}/> ·{" "}
+              <Link className="tournament-link" to={creatorPath}>{s.creator}</Link> ·{" "}
               <small>{new Date(v.time).toLocaleString()}</small>
               <p>{v.body}</p>
               <Vote series={id} post={k} />
@@ -404,7 +369,8 @@ function PageContent({ id, s }: { id: string; s: Series }) {
         {!Object.keys(posts.records).length && (
           <p>{posts.loading ? "Loading posts…" : "No updates yet."}</p>
         )}
-      </section>
+      </section>}
+      </article>
       {(action.error || posts.error || editions.error) && (
         <p role="alert">{action.error || posts.error || editions.error}</p>
       )}
