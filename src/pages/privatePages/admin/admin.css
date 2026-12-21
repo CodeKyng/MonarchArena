@@ -79,6 +79,40 @@
   font-weight: 700;
   font-size: 12px;
 }
+.ad-avatar-trigger {
+  display: inline-flex;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.ad-avatar-trigger:focus-visible {
+  outline: 2px solid #d5b1ff;
+  outline-offset: 2px;
+}
+.ad-avatar-trigger:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ad-menu-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.55rem 0.75rem 0.35rem;
+  color: #d8c3f3;
+}
+.ad-menu-identity strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: #f5f1fa;
+}
+.ad-menu-identity small {
+  display: block;
+  font-size: 0.72rem;
+  color: #b0a6bd;
+}
 .ad main {
   min-width: 0;
 }

@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useSession } from "@/lib/session"
 import { Link, useLocation } from "react-router"
 import {
@@ -21,7 +22,11 @@ import {
   ShieldAlert,
   Settings as Gear,
   ShieldCheck,
+  LogOut,
 } from "lucide-react"
+import { signOut } from "@firebase/auth"
+import { auth } from "@/lib/firebase"
+
 const pages = [
   ["", "Admin Overview", LayoutDashboard],
   ["tournaments", "Tournaments", Trophy],
@@ -32,11 +37,29 @@ const pages = [
   ["settings", "Settings", Gear],
 ] as const
 
-export function AdminSidebar() {
+export function AdminSidebar({
+  onLogoutError,
+}: {
+  onLogoutError?: (message: string) => void
+}) {
   const user = useSession()
-  const identity = (user?.displayName || user?.email || "Admin") + " · Super Admin"
+  const identity =
+    (user?.displayName || user?.email || "Admin") + " · Super Admin"
   const { pathname } = useLocation()
   const { setOpenMobile } = useSidebar()
+  const [busy, setBusy] = useState(false)
+
+  async function logout() {
+    if (!auth || busy) return
+    setBusy(true)
+    try {
+      await signOut(auth)
+    } catch {
+      setBusy(false)
+      onLogoutError?.("Could not log out. Please try again.")
+    }
+  }
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
@@ -78,13 +101,18 @@ export function AdminSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenuButton
-          tooltip={identity}
-          aria-label={identity}
-          render={<Link to="/dashboard/profile" />}
-        >
+        <SidebarMenuButton tooltip={identity} aria-label={identity}>
           <ShieldCheck className="text-amber-400" />
           <span>{identity}</span>
+        </SidebarMenuButton>
+        <SidebarMenuButton
+          tooltip="Log out"
+          aria-label="Log out"
+          disabled={busy}
+          onClick={logout}
+        >
+          <LogOut />
+          <span>{busy ? "Signing out…" : "Log out"}</span>
         </SidebarMenuButton>
       </SidebarFooter>
       <SidebarRail />

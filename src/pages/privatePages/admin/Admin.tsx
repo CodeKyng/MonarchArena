@@ -4,6 +4,7 @@ import type { Summary } from "../user/Players"
 import { gameImage } from "@/lib/game-image"
 import { AdminOverview } from "./AdminOverview"
 import { AdminSidebar } from "./AdminSidebar"
+import { AdminAccountMenu } from "./AdminAccountMenu"
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { TournamentNames, NamedActivity } from "@/components/TournamentLink"
@@ -374,7 +375,7 @@ function Workspace() {
             !document.cookie.split("; ").includes("sidebar_state=false")
           }
         >
-          <AdminSidebar />
+          <AdminSidebar onLogoutError={notify} />
           <main className="min-w-0 flex-1">
             <header>
               <SidebarTrigger aria-label="Toggle admin navigation" />
@@ -401,9 +402,7 @@ function Workspace() {
                 <Bell />
                 <sup>{open}</sup>
               </Link>
-              <span className="ad-person">
-                <i>{s.admins[0].name.slice(0, 2).toUpperCase()}</i>
-              </span>
+              <AdminAccountMenu name={s.admins[0].name} notify={notify} />
             </header>
             <div className="ad-main">
               <div className="ad-path">
