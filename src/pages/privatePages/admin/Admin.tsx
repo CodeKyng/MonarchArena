@@ -21,7 +21,9 @@ import { workspaceValue } from "@/lib/workspace-value"
 import { HostManagementPage } from "./HostManagementPage"
 import { PlayersPage } from "./PlayersPage"
 import { Payments, Reports, Settings } from "./Operations"
+import LazyLoadingPage from "@/pages/publicPages/LazyLoadingPage"
 import "./admin.css"
+
 export default function Admin() {
   const [access, setAccess] = useState(auth ? "loading" : "login")
   useEffect(() => {
@@ -48,19 +50,17 @@ export default function Admin() {
     }
   }, [])
   if (access === "login") return <Navigate to="/login?continue=admin" replace />
-  if (access === "denied" || access === "loading")
+  if (access === "loading") return <LazyLoadingPage />
+  if (access === "denied")
     return (
       <main className="ad-gate">
-        <h1>
-          {access === "loading"
-            ? "Checking admin access…"
-            : "Super Admin access required"}
-        </h1>
-        <Link to="/dashboard">Player dashboard</Link>
+        <h1>Super Admin access required</h1>
+        <Link to="/">Return to MonarchArena</Link>
       </main>
     )
   return access === "allowed" ? <Workspace /> : null
 }
+
 function Workspace() {
   const [legacy] = useState<Store>(seed),
     [prompt, ask] = useState<Prompt | null>(null),
@@ -340,7 +340,10 @@ function Workspace() {
     tickets.loading ||
     wallets.loading ||
     moderation.loading ||
-    catalog.loading ||
+    catalog.loading
+  )
+    return <LazyLoadingPage />
+  if (
     remote.error ||
     accounts.error ||
     profiles.error ||
@@ -350,15 +353,14 @@ function Workspace() {
     catalog.error
   )
     return (
-      <main role="status">
+      <main role="alert" className="p-6">
         {remote.error ||
           accounts.error ||
           profiles.error ||
           tickets.error ||
           wallets.error ||
           moderation.error ||
-          catalog.error ||
-          "Loading administration…"}
+          catalog.error}
       </main>
     )
   const props = { s, change, ask }

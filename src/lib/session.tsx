@@ -10,6 +10,7 @@ import {
 import { onAuthStateChanged, onIdTokenChanged, type User } from "@firebase/auth"
 import { Navigate, Outlet, useLocation } from "react-router"
 import { auth } from "./firebase"
+import LazyLoadingPage from "@/pages/publicPages/LazyLoadingPage"
 
 const Session = createContext<User | null | undefined>(undefined)
 export function useSession() {
@@ -71,12 +72,7 @@ export function RequireLogin() {
     user ? "arenaModeration/" + user.uid : ""
   )
   const { pathname, search, hash } = useLocation()
-  if (user === undefined)
-    return (
-      <p role="status" className="p-6">
-        Checking your session…
-      </p>
-    )
+  if (user === undefined) return <LazyLoadingPage />
   if (!user)
     return (
       <Navigate
@@ -102,12 +98,7 @@ export function RequireLogin() {
 /** Player workspace only — superAdmins are sent to /admin */
 export function RequirePlayer() {
   const isAdmin = useSuperAdminClaim()
-  if (isAdmin === undefined)
-    return (
-      <p role="status" className="p-6">
-        Checking your access…
-      </p>
-    )
+  if (isAdmin === undefined) return <LazyLoadingPage />
   if (isAdmin) return <Navigate to="/admin" replace />
   return <Outlet />
 }
@@ -115,12 +106,7 @@ export function RequirePlayer() {
 /** Admin workspace only — regular users are sent to /dashboard */
 export function RequireAdmin() {
   const isAdmin = useSuperAdminClaim()
-  if (isAdmin === undefined)
-    return (
-      <p role="status" className="p-6">
-        Checking admin access…
-      </p>
-    )
+  if (isAdmin === undefined) return <LazyLoadingPage />
   if (!isAdmin) return <Navigate to="/dashboard" replace />
   return <Outlet />
 }

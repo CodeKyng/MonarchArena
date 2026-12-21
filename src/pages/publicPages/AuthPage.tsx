@@ -14,13 +14,15 @@ import {
 } from "@firebase/auth"
 import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/firebase"
+import LazyLoadingPage from "@/pages/publicPages/LazyLoadingPage"
 
 const errors: Record<string, string> = {
   "auth/invalid-credential": "Check your email and password and try again.",
   "auth/weak-password": "Choose a stronger password and try again.",
   "auth/email-already-in-use": "Try logging in with this email instead.",
   "auth/popup-closed-by-user": "Google sign-in was closed. You can try again.",
-  "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site in the address bar, then click the Google button again.",
+  "auth/popup-blocked":
+    "Your browser blocked the Google window. Allow pop-ups for this site in the address bar, then click the Google button again.",
   "auth/network-request-failed": "Check your connection and try again.",
   "auth/too-many-requests": "Please wait a moment before trying again.",
 }
@@ -31,14 +33,33 @@ function AccountHome({ user }: { user: User }) {
   useEffect(() => {
     let active = true
     user.getIdTokenResult(true).then(
-      ({ claims }) => { if (active) setHome(claims.superAdmin === true ? "/admin" : "/dashboard") },
-      () => { if (active) setHome("error") }
+      ({ claims }) => {
+        if (active)
+          setHome(claims.superAdmin === true ? "/admin" : "/dashboard")
+      },
+      () => {
+        if (active) setHome("error")
+      }
     )
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [user, attempt])
-  if (home === "error") return <main className="p-6"><p>Could not verify account access.</p>
-    <Button onClick={() => {setHome(""); retry(n => n + 1)}}>Try again</Button></main>
-  return home ? <Navigate to={home} replace /> : <p role="status" className="p-6">Opening your dashboard…</p>
+  if (home === "error")
+    return (
+      <main className="p-6">
+        <p>Could not verify account access.</p>
+        <Button
+          onClick={() => {
+            setHome("")
+            retry((n) => n + 1)
+          }}
+        >
+          Try again
+        </Button>
+      </main>
+    )
+  return home ? <Navigate to={home} replace /> : <LazyLoadingPage />
 }
 
 export default function AuthPage({ signup = false }: { signup?: boolean }) {
@@ -48,7 +69,8 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
   const { state } = useLocation()
   const target = state?.returnTo
   const destination =
-    typeof target === "string" && /^\/(dashboard|admin)(?:[/?#]|$)/.test(target)
+    typeof target === "string" &&
+    /^\/(dashboard|admin)(?:[/?#]|$)/.test(target)
       ? target
       : params.get("continue") === "admin"
         ? "/admin"
@@ -78,7 +100,13 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
     void run(() => signInWithPopup(session, provider))
   }
 
-  if (user) return destination ? <Navigate to={destination} replace /> : <AccountHome key={user.uid} user={user} />
+  if (user === undefined) return <LazyLoadingPage />
+  if (user)
+    return destination ? (
+      <Navigate to={destination} replace />
+    ) : (
+      <AccountHome key={user.uid} user={user} />
+    )
   const other = signup ? "/login" : "/signup"
   const label = signup ? "Create account" : "Log in"
   const locked = busy || !auth || !ready
@@ -180,7 +208,6 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
               <ArrowRight size={16} />
             </Button>
           </form>
-          {!ready && <p role="status">Checking your session…</p>}
           {!auth && (
             <p className="account-status" role="status">
               Account access is awaiting Firebase setup.
@@ -229,4 +256,3 @@ function PasswordField({
     </div>
   )
 }
-
