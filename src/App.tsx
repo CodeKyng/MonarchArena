@@ -1,4 +1,9 @@
-import { SessionProvider, RequireLogin } from "@/lib/session"
+import {
+  SessionProvider,
+  RequireLogin,
+  RequirePlayer,
+  RequireAdmin,
+} from "@/lib/session"
 import { lazy, Suspense } from "react"
 import { BrowserRouter, Route, Routes } from "react-router"
 
@@ -19,8 +24,12 @@ export function App() {
         <Suspense fallback={<LazyLoadingPage />}>
           <Routes>
             <Route element={<RequireLogin />}>
-              <Route path="/admin/*" element={<Admin />} />
-              <Route path="/dashboard/*" element={<Dashboard />} />
+              <Route element={<RequireAdmin />}>
+                <Route path="/admin/*" element={<Admin />} />
+              </Route>
+              <Route element={<RequirePlayer />}>
+                <Route path="/dashboard/*" element={<Dashboard />} />
+              </Route>
             </Route>
             <Route path="/hosts/:seriesId" element={<HostProfile />} />
             <Route path="/" element={<LandingPage />} />
