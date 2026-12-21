@@ -1,12 +1,17 @@
 import { useState, type FormEvent } from "react"
 import { useSearchParams } from "react-router"
-import { Search } from "lucide-react"
+import { MoreHorizontal, Search } from "lucide-react"
 import { ArenaDialog } from "@/components/ArenaDialog"
 import { TournamentLink } from "@/components/TournamentLink"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import {
   Table,
   TableBody,
@@ -31,6 +36,7 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
   const [dialog, setDialog] = useState<{ tag: string; action: Action } | null>(
     null
   )
+  const [menuTag, setMenuTag] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const q = params.get("q") ?? "",
@@ -61,6 +67,7 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
   }
   function open(player: Player, action: Action) {
     setError("")
+    setMenuTag(null)
     setDialog({ tag: player.tag, action })
   }
   function close() {
@@ -110,39 +117,55 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
       setSaving(false)
     }
   }
-  function actions(player: Player) {
+
+  function PlayerMenu({ player }: { player: Player }) {
     return (
-      <div className="player-admin-actions">
-        {player.status === "Active" && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => open(player, "Suspend")}
-          >
-            Suspend
-          </Button>
-        )}
-        {player.status !== "Banned" && (
-          <Button
-            size="sm"
-            className="danger"
-            variant="outline"
-            onClick={() => open(player, "Ban")}
-          >
-            Ban
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={player.rank === "Rookie"}
-          onClick={() => open(player, "Reset rank")}
+      <Popover
+        open={menuTag === player.tag}
+        onOpenChange={(open) => setMenuTag(open ? player.tag : null)}
+      >
+        <PopoverTrigger
+          render={
+            <Button
+              size="sm"
+              variant="ghost"
+              className="player-menu-trigger"
+              aria-label={`Actions for ${player.tag}`}
+            />
+          }
         >
-          Reset rank
-        </Button>
-      </div>
+          <MoreHorizontal size={16} />
+        </PopoverTrigger>
+        <PopoverContent align="end" sideOffset={6} className="player-menu">
+          <button type="button" onClick={() => open(player, "Details")}>
+            View details
+          </button>
+          {player.status === "Active" && (
+            <button type="button" onClick={() => open(player, "Suspend")}>
+              Suspend
+            </button>
+          )}
+          {player.status !== "Banned" && (
+            <button
+              type="button"
+              className="danger"
+              onClick={() => open(player, "Ban")}
+            >
+              Ban
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={player.rank === "Rookie"}
+            onClick={() => open(player, "Reset rank")}
+          >
+            Reset rank
+          </button>
+        </PopoverContent>
+      </Popover>
     )
   }
+
   return (
     <div className="admin-players">
       <h1>Players &amp; Users</h1>
@@ -151,13 +174,14 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
           <div className="player-admin-filters">
             <label>
               Search players
-              <div>
+              <div className="player-search">
                 <Search size={16} aria-hidden="true" />
                 <Input
                   type="search"
                   placeholder="Gamer tag, email or wallet"
                   value={q}
                   onChange={(e) => filter("q", e.target.value)}
+                  className="player-search-input"
                 />
               </div>
             </label>
@@ -186,11 +210,11 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
               </select>
             </label>
           </div>
-          <p role="status">
+          <p role="status" className="player-count">
             {list.length} {list.length === 1 ? "player" : "players"}
           </p>
           {list.length ? (
-            <Table aria-label="Players and users">
+            <Table aria-label="Players and users" className="player-table">
               <TableHeader>
                 <TableRow>
                   {[
@@ -201,9 +225,9 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
                     "Total winnings",
                     "Joined",
                     "Status",
-                    "Actions",
+                    "",
                   ].map((h) => (
-                    <TableHead key={h} scope="col">
+                    <TableHead key={h || "actions"} scope="col">
                       {h}
                     </TableHead>
                   ))}
@@ -213,15 +237,15 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
                 {list.map((u) => (
                   <TableRow key={u.tag}>
                     <TableCell>
-                      <span className="ad-person">
+                      <span className="ad-person player-tag">
                         <i aria-hidden="true">{u.tag.slice(0, 2)}</i>
-                        <Button
-                          size="sm"
-                          variant="link"
+                        <button
+                          type="button"
+                          className="player-tag-btn"
                           onClick={() => open(u, "Details")}
                         >
                           {u.tag}
-                        </Button>
+                        </button>
                       </span>
                     </TableCell>
                     <TableCell>{u.email}</TableCell>
@@ -232,17 +256,8 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
                     <TableCell>
                       <Badge v={u.status} />
                     </TableCell>
-                    <TableCell>
-                      <div className="player-admin-actions">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => open(u, "Details")}
-                        >
-                          View details
-                        </Button>
-                        {actions(u)}
-                      </div>
+                    <TableCell className="player-actions-cell">
+                      <PlayerMenu player={u} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -315,7 +330,35 @@ export function PlayersPage({ s, change }: { s: Store; change: Commit }) {
                   <p>No payouts recorded.</p>
                 )}
               </section>
-              {actions(selected)}
+              <div className="player-detail-actions">
+                {selected.status === "Active" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => open(selected, "Suspend")}
+                  >
+                    Suspend
+                  </Button>
+                )}
+                {selected.status !== "Banned" && (
+                  <Button
+                    size="sm"
+                    className="danger"
+                    variant="outline"
+                    onClick={() => open(selected, "Ban")}
+                  >
+                    Ban
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={selected.rank === "Rookie"}
+                  onClick={() => open(selected, "Reset rank")}
+                >
+                  Reset rank
+                </Button>
+              </div>
             </div>
           ) : (
             <form onSubmit={submit}>
